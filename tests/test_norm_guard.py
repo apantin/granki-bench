@@ -55,6 +55,14 @@ class NormGuardTest(unittest.TestCase):
         for value in [None, True, 'future', [], {}, {'exclude': ['one-document']}]:
             self.assertTrue(check(value))
 
+    def test_residual_role_policy_does_not_accept_a_document_mask(self):
+        import json
+        def check(value):
+            return guard.norm_problems('norms/article-blog/config.json', json.dumps({'residual_role_policy': value}).encode())
+        self.assertEqual(check('explicit-residual-roles-v1'), [])
+        for value in [None, True, 'future', [], {}, {'exclude': ['one-document']}]:
+            self.assertTrue(check(value))
+
     def test_only_named_provenance_policy_is_allowed(self):
         import json
         def check(policy):return guard.norm_problems('norms/article-blog/config.json',json.dumps(dict(provenance_policy=policy)).encode())
