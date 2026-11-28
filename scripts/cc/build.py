@@ -76,7 +76,10 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
     residual_role_policy=config.get('residual_role_policy')
     if 'residual_role_policy' in config:
         from bench.residual_roles import POLICY as ROLE_POLICY,review as residual_role_review
-        if residual_role_policy!=ROLE_POLICY:
+        from bench.residual_roles_v2 import POLICY as ROLE_POLICY_V2,review as residual_role_review_v2
+        if residual_role_policy==ROLE_POLICY_V2:
+            residual_role_review=residual_role_review_v2
+        elif residual_role_policy!=ROLE_POLICY:
             raise ValueError('Неизвестная политика остаточных ролей')
     language_review=None
     if 'language_policy' in config:

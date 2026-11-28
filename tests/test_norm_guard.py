@@ -60,6 +60,7 @@ class NormGuardTest(unittest.TestCase):
         def check(value):
             return guard.norm_problems('norms/article-blog/config.json', json.dumps({'residual_role_policy': value}).encode())
         self.assertEqual(check('explicit-residual-roles-v1'), [])
+        self.assertEqual(check('explicit-residual-roles-v2'), [])
         for value in [None, True, 'future', [], {}, {'exclude': ['one-document']}]:
             self.assertTrue(check(value))
 

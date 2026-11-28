@@ -3,13 +3,44 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from bench.candidates import keyboard_chords
+from bench.candidates import keyboard_chords, code_boundaries
 from bench.residual_roles import POLICY
+from bench.residual_roles_v2 import POLICY as POLICY_V2
 import test_cc_clean_version as legacy
 from test_publication_body import xakep
 
 
 class ResidualRolesBuildTest(unittest.TestCase):
+    def test_v2_attributed_words_are_excluded_before_quota_in_the_real_build(self):
+        source = xakep('<p>Самостоятельное техническое объяснение.</p>'
+                       '<p>Иван Петров сказал: «Сохраняйте резервную копию».</p><p>Авторский вывод.</p>')
+        helper = legacy.CleanVersionBuildTest()
+        old, _, old_raw, _, _ = helper.run_build(
+            code_boundaries.VERSION, source=source, config_extra={'residual_role_policy': POLICY})
+        self.assertEqual(len(old), 1)
+        self.assertIn('Сохраняйте резервную копию', old_raw[0])
+        quota = legacy.build.quota
+        with patch.object(legacy.build, 'quota', wraps=quota) as selected:
+            docs, summary, _, _, _ = helper.run_build(
+                code_boundaries.VERSION, source=source, config_extra={'residual_role_policy': POLICY_V2})
+        self.assertEqual(docs, [])
+        self.assertEqual(selected.call_args.args[0], [])
+        self.assertEqual(summary['residual_role:attributed-quotation-residue'], 1)
+        self.assertEqual(summary['residual_role_policy'], POLICY_V2)
+
+    def test_v2_preserves_own_prose_and_all_existing_text_hashes(self):
+        source = xakep('<p>Самостоятельное техническое объяснение.</p>'
+                       '<p>Представим диалог. Иван Петров сказал: «Сохраните пример».</p>')
+        helper = legacy.CleanVersionBuildTest()
+        old, _, old_raw, old_norm, _ = helper.run_build(code_boundaries.VERSION, source=source)
+        new, _, new_raw, new_norm, _ = helper.run_build(
+            code_boundaries.VERSION, source=source, config_extra={'residual_role_policy': POLICY_V2})
+        self.assertEqual(len(new), 1)
+        self.assertEqual((old_raw, old_norm), (new_raw, new_norm))
+        for key in ['raw_sha256', 'sha256', 'warc_sha256', 'author']:
+            self.assertEqual(old[0][key], new[0][key])
+        self.assertFalse(new[0]['residual_role_review']['admitted'])
+
     def test_remaining_caption_is_excluded_after_cleaning_before_quota(self):
         source = xakep('<p>Самостоятельное техническое объяснение.</p><img src="/one.png"><br><i>Рисунок 1 — Пример результата</i><p>Авторский вывод.</p>')
         quota = legacy.build.quota
