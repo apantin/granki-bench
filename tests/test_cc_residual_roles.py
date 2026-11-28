@@ -1,0 +1,63 @@
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from bench.candidates import keyboard_chords
+from bench.residual_roles import POLICY
+import test_cc_clean_version as legacy
+from test_publication_body import xakep
+
+
+class ResidualRolesBuildTest(unittest.TestCase):
+    def test_remaining_caption_is_excluded_after_cleaning_before_quota(self):
+        source = xakep('<p>Самостоятельное техническое объяснение.</p><img src="/one.png"><br><i>Рисунок 1 — Пример результата</i><p>Авторский вывод.</p>')
+        quota = legacy.build.quota
+        with patch.object(legacy.build, 'quota', wraps=quota) as selected:
+            docs, summary, _, _, _ = legacy.CleanVersionBuildTest().run_build(
+                keyboard_chords.VERSION, source=source, config_extra={'residual_role_policy': POLICY})
+        self.assertEqual(docs, [])
+        self.assertEqual(selected.call_args.args[0], [])
+        self.assertEqual(summary['residual_role:explicit-residue'], 1)
+        self.assertEqual(summary['residual_role:image-caption-residue'], 1)
+        self.assertEqual(summary['residual_role_policy'], POLICY)
+
+    def test_already_removed_quote_does_not_reject_an_article(self):
+        source = xakep('<p>Самостоятельное техническое объяснение.</p><blockquote cite="https://source.example/one">«Чужое предположение.» Иван Петров</blockquote><p>Авторский вывод.</p>')
+        docs, summary, raw, _, _ = legacy.CleanVersionBuildTest().run_build(
+            keyboard_chords.VERSION, source=source, config_extra={'residual_role_policy': POLICY})
+        self.assertEqual(len(docs), 1)
+        self.assertNotIn('Чужое предположение', raw[0])
+        self.assertEqual(summary['residual_role:no-explicit-residue'], 1)
+        self.assertFalse(docs[0]['residual_role_review']['admitted'])
+
+    def test_unbound_byline_is_held_without_claiming_a_proven_rejection(self):
+        source = xakep('<p>Своя проза.</p><blockquote>«Сначала проверим предположение.» Иван Петров</blockquote><p>Свой вывод.</p>')
+        docs, summary, _, _, _ = legacy.CleanVersionBuildTest().run_build(
+            keyboard_chords.VERSION, source=source, config_extra={'residual_role_policy': POLICY})
+        self.assertEqual(docs, [])
+        self.assertEqual(summary['residual_role:review-required'], 1)
+
+    def test_legacy_fields_and_all_text_hashes_stay_unchanged(self):
+        helper = legacy.CleanVersionBuildTest()
+        source = xakep('<p>Самостоятельное техническое объяснение с выводом.</p>')
+        old, old_summary, old_raw, old_norm, _ = helper.run_build(keyboard_chords.VERSION, source=source)
+        new, _, new_raw, new_norm, _ = helper.run_build(
+            keyboard_chords.VERSION, source=source, config_extra={'residual_role_policy': POLICY})
+        self.assertEqual((old_raw, old_norm), (new_raw, new_norm))
+        self.assertNotIn('residual_role_review', old[0])
+        self.assertNotIn('residual_role_policy', old_summary)
+        for key in ['raw_sha256', 'sha256', 'warc_sha256', 'author']:
+            self.assertEqual(old[0][key], new[0][key])
+
+    def test_invalid_policy_fails_before_network_or_output(self):
+        for policy in [None, True, 'future', [], {}, {'exclude': ['one-document']}]:
+            with self.subTest(policy=policy), tempfile.TemporaryDirectory() as folder, \
+                    patch.object(legacy.build, 'HTTP', side_effect=AssertionError('network initialized')):
+                with self.assertRaisesRegex(ValueError, 'политика остаточных ролей'):
+                    legacy.build.build(dict(clean_version=keyboard_chords.VERSION, residual_role_policy=policy), [], Path(folder))
+                self.assertEqual(list(Path(folder).iterdir()), [])
+
+
+if __name__ == '__main__':
+    unittest.main()
