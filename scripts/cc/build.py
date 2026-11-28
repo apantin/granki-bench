@@ -71,6 +71,11 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
         from bench.primary_text_type import POLICY as TEXT_POLICY,review as primary_text_review
         if primary_text_policy!=TEXT_POLICY:
             raise ValueError('Неизвестная политика типа первичного текста')
+    residual_role_policy=config.get('residual_role_policy')
+    if 'residual_role_policy' in config:
+        from bench.residual_roles import POLICY as ROLE_POLICY,review as residual_role_review
+        if residual_role_policy!=ROLE_POLICY:
+            raise ValueError('Неизвестная политика остаточных ролей')
     language_review=None
     if 'language_policy' in config:
         from bench.candidates.language_review import load_review
@@ -181,6 +186,13 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
                         if origin['status']!='not-applicable':counts['liveinternet_source:'+origin['status']]+=1
                         if origin['status'] in {'explicit-reprint','extracted-comment'}:
                             counts['liveinternet_source_role:'+origin['role']]+=1;continue
+                    residual=None
+                    if residual_role_policy is not None:
+                        residual=residual_role_review(payload,record['url'],extracted_raw=clean.raw,author=metadata.get('author') or '')
+                        counts['residual_role:'+residual['status']]+=1
+                        for role in {finding['role'] for finding in residual['findings']}:
+                            counts['residual_role:'+role]+=1
+                        if residual['status'] in {'explicit-residue','review-required'}:continue
                     author=author_identity(record['url'],metadata)
                     if config['clean_version']=='clean-v23-blogspot-uniform-candidate' and (urlsplit(record['url']).hostname or '').endswith('.blogspot.com') and metadata['unresolved_blogspot_posts']:
                         counts['blogspot_unbound_primary_post']+=1;continue
@@ -226,6 +238,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
                     if language is not None:doc['language_review']=language
                     if publication is not None:doc['publication_review']=publication
                     if text_type is not None:doc['primary_text_review']=text_type
+                    if residual is not None:doc['residual_role_review']=residual
                     if livejournal is not None and livejournal['status']!='not-applicable':doc['livejournal_source_review']=livejournal
                     docs.append(doc)
                     counts['accepted']+=1
@@ -248,6 +261,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
     if completeness_policy is not None:version_fields['completeness_policy']=completeness_policy
     if publication_policy is not None:version_fields['publication_policy']=publication_policy
     if primary_text_policy is not None:version_fields['primary_text_policy']=primary_text_policy
+    if residual_role_policy is not None:version_fields['residual_role_policy']=residual_role_policy
     if language_review is not None:version_fields['language_review']=language_review.fingerprint
     (output/'summary.json').write_text(json.dumps(dict(counts,unique=len(unique),selected=len(selected),duplicates=len(duplicates),
                                                     elapsed_seconds=round(time.monotonic()-start,2),transferred_bytes=http.bytes,requests=http.requests,
