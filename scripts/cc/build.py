@@ -86,7 +86,10 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
     author_role_policy=config.get('author_role_policy')
     if 'author_role_policy' in config:
         from bench.author_roles import POLICY as AUTHOR_ROLE_POLICY,review as author_role_review
-        if author_role_policy!=AUTHOR_ROLE_POLICY:
+        from bench.author_roles_v2 import POLICY as AUTHOR_ROLE_POLICY_V2,review as author_role_review_v2
+        if author_role_policy==AUTHOR_ROLE_POLICY_V2:
+            author_role_review=author_role_review_v2
+        elif author_role_policy!=AUTHOR_ROLE_POLICY:
             raise ValueError('Неизвестная политика авторских ролей')
     residual_role_policy=config.get('residual_role_policy')
     if 'residual_role_policy' in config:
