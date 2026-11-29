@@ -74,7 +74,7 @@ class NetologyPrimaryAuthorTest(unittest.TestCase):
 
     def test_empty_source_and_invalid_source_origin_are_not_accepted(self):
         self.assertEqual(checked('')['status'],'review-required')
-        for url in ['https://user'+'@'+'netology.ru/blog/example','https://netology.ru:443/blog/example','https://[invalid/']:
+        for url in ['https://user'+'@'+'netology.ru/blog/example','https://'+'@'+'netology.ru/blog/example','https://netology.ru:443/blog/example','https://netology.ru:0/blog/example','https://[invalid/']:
             self.assertEqual(checked(page(card()),url)['status'],'review-required')
         self.assertEqual(checked(page(card()),'https://netology.ru.evil.test/blog/example')['status'],'not-applicable')
 

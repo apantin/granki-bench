@@ -64,7 +64,7 @@ def review(content: bytes | str, url: str, *, metadata: dict, extracted_raw: str
         target = urlsplit(url); host = (target.hostname or '').removeprefix('www.')
         if host != 'netology.ru':
             return previous(content, url, metadata=metadata, extracted_raw=extracted_raw)
-        if target.scheme not in {'http', 'https'} or target.username or target.password or target.port:
+        if target.scheme not in {'http', 'https'} or target.username is not None or target.password is not None or target.port is not None:
             return result('review-required', 'invalid-netology-source-url')
     except ValueError:
         return result('review-required', 'invalid-source-url')
