@@ -80,6 +80,8 @@ def terminal(main,node):
         if (node.tail or '').strip():return False
         for sibling in node.itersiblings():
             if (sibling.tail or '').strip():return False
+            # Комментарии невидимы, но их tail может содержать авторскую прозу.
+            if not isinstance(sibling.tag,str):continue
             if sibling.tag in {'script','style','noscript'}:continue
             if space(sibling.text_content()):return False
             if sibling.xpath('.//pre|.//table|.//h1|.//h2|.//p'):return False

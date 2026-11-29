@@ -95,6 +95,19 @@ class PublisherRolesTest(unittest.TestCase):
         self.assertNotIn('Серия сообщений', clean.raw)
         self.assertEqual(meta['removed_blog_navigation'], 1)
 
+    def test_terminal_html_comment_does_not_crash_or_hide_following_prose(self):
+        for suffix, removed in [('<!-- CMS marker -->', 1),
+                                ('<!-- CMS marker -->Собственный вывод.', 0),
+                                ('<!-- CMS marker --><p>Собственный вывод.</p>', 0)]:
+            with self.subTest(suffix=suffix):
+                source = li_tests.LiveInternetBodyTest().source('<p>Свой рассказ.</p>' + series() + suffix)
+                clean, meta = extract(source, li_tests.LiveInternetBodyTest.url)
+                self.assertIn('Свой рассказ.', clean.raw)
+                self.assertEqual(meta['removed_blog_navigation'], removed)
+                if not removed:
+                    self.assertIn('Собственный вывод.', clean.raw)
+                    self.assertIn('Серия сообщений', clean.raw)
+
     def test_nested_announce_and_body_do_not_create_a_publisher_credit(self):
         source = ('<html><body><div class="content-block_article-announce"><h1>Тест</h1>'
                   '<div id="ArticleItem"><div class="text"><div class="article-announce__desc">'
