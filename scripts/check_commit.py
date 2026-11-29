@@ -96,7 +96,7 @@ def norm_problems(path: str, data: bytes) -> list[str]:
                     not isinstance(config.get('dependencies'),dict) or config['dependencies'].get('py3langid')!='0.4.0'):
                 return ['неизвестная языковая политика или незакреплённый классификатор']
         if 'completeness_policy' in config:
-            if config['completeness_policy']!='explicit-source-cut-v1' or config.get('clean_version') not in ('clean-v20-technical-markup-candidate','clean-v21-editorial-roles-candidate','clean-v22-keyboard-chords-candidate','clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate'):
+            if config['completeness_policy']!='explicit-source-cut-v1' or config.get('clean_version') not in ('clean-v20-technical-markup-candidate','clean-v21-editorial-roles-candidate','clean-v22-keyboard-chords-candidate','clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate'):
                 return ['неизвестная политика полноты или несовместимая очистка']
         if 'publication_policy' in config and config['publication_policy']!='primary-advertorial-v1':
             return ['неизвестная политика роли публикации']

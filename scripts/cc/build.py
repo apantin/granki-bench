@@ -43,7 +43,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
     if config['clean_version']==VERSION:
         extractor=html_article
     else:
-        from bench.candidates import technical_markup,editorial_roles,keyboard_chords,blogspot_uniform,code_boundaries,formatted_code,command_reference
+        from bench.candidates import technical_markup,editorial_roles,keyboard_chords,blogspot_uniform,code_boundaries,formatted_code,command_reference,publisher_roles
         if config['clean_version']==technical_markup.VERSION:
             extractor=technical_markup.extract
         elif config['clean_version']==editorial_roles.VERSION:
@@ -58,6 +58,8 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
             extractor=formatted_code.extract
         elif config['clean_version']==command_reference.VERSION:
             extractor=command_reference.extract
+        elif config['clean_version']==publisher_roles.VERSION:
+            extractor=publisher_roles.extract
         else:
             raise ValueError('Неизвестная версия очистки в рецепте')
     provenance_policy=config.get('provenance_policy')
@@ -65,7 +67,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
     previous_provenance='primary-source-series-v8' if provenance_policy==LIVEJOURNAL_POLICY else provenance_policy
     completeness_policy=config.get('completeness_policy')
     if 'completeness_policy' in config:
-        if completeness_policy!='explicit-source-cut-v1' or config['clean_version'] not in ('clean-v20-technical-markup-candidate','clean-v21-editorial-roles-candidate','clean-v22-keyboard-chords-candidate','clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate'):
+        if completeness_policy!='explicit-source-cut-v1' or config['clean_version'] not in ('clean-v20-technical-markup-candidate','clean-v21-editorial-roles-candidate','clean-v22-keyboard-chords-candidate','clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate'):
             raise ValueError('Неизвестная политика полноты или несовместимая очистка')
     publication_policy=config.get('publication_policy')
     if 'publication_policy' in config:
@@ -203,7 +205,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
                             counts['residual_role:'+role]+=1
                         if residual['status'] in {'explicit-residue','review-required'}:continue
                     author=author_identity(record['url'],metadata)
-                    if config['clean_version'] in {'clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate'} and (urlsplit(record['url']).hostname or '').endswith('.blogspot.com') and metadata['unresolved_blogspot_posts']:
+                    if config['clean_version'] in {'clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate'} and (urlsplit(record['url']).hostname or '').endswith('.blogspot.com') and metadata['unresolved_blogspot_posts']:
                         counts['blogspot_unbound_primary_post']+=1;continue
                     members=None;profile_keys=[]
                     if provenance and provenance['author_status']!='not-applicable':
