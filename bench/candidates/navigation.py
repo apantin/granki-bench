@@ -83,7 +83,10 @@ def internal_toc(listing, main, tree):
         if len(targets) != 1 or identifier in destinations:
             return False
         target = targets[0]
-        if (target.tag not in {'h2', 'h3', 'h4', 'h5', 'h6'} or target.getparent() is not main
+        parent = target.getparent()
+        while parent is not None and parent is not main and parent.tag in {'div', 'section'}:
+            parent = parent.getparent()
+        if (target.tag not in {'h2', 'h3', 'h4', 'h5', 'h6'} or parent is not main
                 or order[target] <= last or normalized(target.text_content()) != normalized(link.text_content())):
             return False
         destinations.add(identifier)

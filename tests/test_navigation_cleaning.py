@@ -69,6 +69,15 @@ class NavigationCleaningTest(unittest.TestCase):
         source=page(toc().replace('<h2 id="second">Второй вопрос</h2>','<blockquote><h2 id="second">Второй вопрос</h2></blockquote>'))
         self.assert_unchanged(source,'kontur.ru')
 
+    def test_toc_can_reference_a_heading_inside_ordinary_summary_layout(self):
+        body=toc().replace('<h2 id="second">Второй вопрос</h2>',
+            '<section><div class="text-block"><div class="text-block__text"><h4 id="second">Второй вопрос</h4><p>Своё важное резюме.</p></div></div></section>')
+        clean,meta=extract(page(body),'https://kontur.ru/articles/example')
+        self.assertEqual(clean.raw.count('Второй вопрос'),1)
+        self.assertIn('Своё важное резюме.',clean.raw)
+        self.assertIn('Собственное объяснение второго случая.',clean.raw)
+        self.assertEqual(meta['removed_internal_toc_lists'],1)
+
     def test_legacy_class_related_card_and_service_offer_are_removed_with_own_tail_preserved(self):
         source=page(related()+'Собственный внешний хвост.'+promo()+'<p>Свой финальный аргумент.</p>','texterra.ru')
         before,_=previous(source,'https://texterra.ru/blog/example.html');clean,meta=extract(source,'https://texterra.ru/blog/example.html')
