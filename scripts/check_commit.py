@@ -102,7 +102,7 @@ def norm_problems(path: str, data: bytes) -> list[str]:
             return ['неизвестная политика роли публикации']
         if 'primary_text_policy' in config and config['primary_text_policy']!='explicit-primary-text-v1':
             return ['неизвестная политика типа первичного текста']
-        if 'author_role_policy' in config and config['author_role_policy']!='explicit-author-roles-v1':
+        if 'author_role_policy' in config and config['author_role_policy'] not in {'explicit-author-roles-v1','explicit-author-roles-v2'}:
             return ['неизвестная политика авторских ролей']
         if 'residual_role_policy' in config and config['residual_role_policy'] not in ('explicit-residual-roles-v1','explicit-residual-roles-v2'):
             return ['неизвестная политика оставшихся служебных/цитатных ролей']
