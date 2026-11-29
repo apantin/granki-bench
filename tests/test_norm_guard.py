@@ -27,9 +27,11 @@ class NormGuardTest(unittest.TestCase):
         self.assertEqual(check(valid | {'clean_version': 'clean-v21-editorial-roles-candidate'}), [])
         self.assertEqual(check(valid | {'clean_version': 'clean-v22-keyboard-chords-candidate'}), [])
         self.assertEqual(check(valid | {'clean_version': 'clean-v23-blogspot-uniform-candidate'}), [])
+        self.assertEqual(check(valid | {'clean_version': 'clean-v29-contextual-blocks-candidate'}), [])
         for value in [valid | {'completeness_policy': None}, valid | {'completeness_policy': 'future'},
                       valid | {'clean_version': []}, valid | {'clean_version': {}},
-                      valid | {'clean_version': 'clean-v3'}, {'completeness_policy': 'explicit-source-cut-v1'}]:
+                      valid | {'clean_version': 'clean-v3'}, valid | {'clean_version': 'clean-v30-unknown-candidate'},
+                      {'completeness_policy': 'explicit-source-cut-v1'}]:
             self.assertTrue(check(value))
 
     def test_publication_policy_requires_explicit_supported_value(self):
