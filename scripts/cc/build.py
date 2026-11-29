@@ -43,7 +43,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
     if config['clean_version']==VERSION:
         extractor=html_article
     else:
-        from bench.candidates import technical_markup,editorial_roles,keyboard_chords,blogspot_uniform,code_boundaries,formatted_code,command_reference,publisher_roles
+        from bench.candidates import technical_markup,editorial_roles,keyboard_chords,blogspot_uniform,code_boundaries,formatted_code,command_reference,publisher_roles,author_credits
         if config['clean_version']==technical_markup.VERSION:
             extractor=technical_markup.extract
         elif config['clean_version']==editorial_roles.VERSION:
@@ -60,6 +60,8 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
             extractor=command_reference.extract
         elif config['clean_version']==publisher_roles.VERSION:
             extractor=publisher_roles.extract
+        elif config['clean_version']==author_credits.VERSION:
+            extractor=author_credits.extract
         else:
             raise ValueError('Неизвестная версия очистки в рецепте')
     provenance_policy=config.get('provenance_policy')
@@ -67,7 +69,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
     previous_provenance='primary-source-series-v8' if provenance_policy==LIVEJOURNAL_POLICY else provenance_policy
     completeness_policy=config.get('completeness_policy')
     if 'completeness_policy' in config:
-        if completeness_policy!='explicit-source-cut-v1' or config['clean_version'] not in ('clean-v20-technical-markup-candidate','clean-v21-editorial-roles-candidate','clean-v22-keyboard-chords-candidate','clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate'):
+        if completeness_policy!='explicit-source-cut-v1' or config['clean_version'] not in ('clean-v20-technical-markup-candidate','clean-v21-editorial-roles-candidate','clean-v22-keyboard-chords-candidate','clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate','clean-v28-author-credits-candidate'):
             raise ValueError('Неизвестная политика полноты или несовместимая очистка')
     publication_policy=config.get('publication_policy')
     if 'publication_policy' in config:
@@ -79,6 +81,11 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
         from bench.primary_text_type import POLICY as TEXT_POLICY,review as primary_text_review
         if primary_text_policy!=TEXT_POLICY:
             raise ValueError('Неизвестная политика типа первичного текста')
+    author_role_policy=config.get('author_role_policy')
+    if 'author_role_policy' in config:
+        from bench.author_roles import POLICY as AUTHOR_ROLE_POLICY,review as author_role_review
+        if author_role_policy!=AUTHOR_ROLE_POLICY:
+            raise ValueError('Неизвестная политика авторских ролей')
     residual_role_policy=config.get('residual_role_policy')
     if 'residual_role_policy' in config:
         from bench.residual_roles import POLICY as ROLE_POLICY,review as residual_role_review
@@ -183,6 +190,12 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
                         counts['publication_role:'+publication['status']]+=1
                         if publication['status']=='explicit-advertorial':continue
                     clean,metadata=extractor(payload,record['url'])
+                    author_roles=None
+                    if author_role_policy is not None:
+                        author_roles=author_role_review(payload,record['url'],metadata=metadata,extracted_raw=clean.raw)
+                        counts['author_roles:'+author_roles['status']]+=1
+                        counts['author_roles_reason:'+author_roles['reason']]+=1
+                        if author_roles['status']=='review-required':continue
                     if completeness_policy is not None:
                         markers=metadata.get('source_incomplete_markers')
                         if not isinstance(markers,list) or any(not isinstance(m,str) or not m.strip() for m in markers):
@@ -205,9 +218,9 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
                             counts['residual_role:'+role]+=1
                         if residual['status'] in {'explicit-residue','review-required'}:continue
                     author=author_identity(record['url'],metadata)
-                    if config['clean_version'] in {'clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate'} and (urlsplit(record['url']).hostname or '').endswith('.blogspot.com') and metadata['unresolved_blogspot_posts']:
+                    if config['clean_version'] in {'clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate','clean-v28-author-credits-candidate'} and (urlsplit(record['url']).hostname or '').endswith('.blogspot.com') and metadata['unresolved_blogspot_posts']:
                         counts['blogspot_unbound_primary_post']+=1;continue
-                    members=None;profile_keys=[]
+                    members=None;profile_keys=[];member_method=None
                     if provenance and provenance['author_status']!='not-applicable':
                         members=sorted({author_identity(record['url'],{'author':a}) for a in provenance['authors']}) or ['domain:rsdn.org']
                         author='; '.join(members)
@@ -218,6 +231,18 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
                     elif coauthors and coauthors['status']=='explicit-coauthors':
                         members=sorted({author_identity(record['url'],{'author':a}) for a in coauthors['authors']})
                         author='; '.join(members)
+                    if members is not None:
+                        member_method=provenance_policy+':'+(coauthors['status'] if coauthors and coauthors['status']=='explicit-coauthors' else provenance['author_status'])
+                    if author_roles is not None:
+                        if author_roles['author_quota_keys'] and not profile_keys:
+                            counts['profile_constrained_documents']+=1
+                        profile_keys=sorted(set(profile_keys)|set(author_roles['author_quota_keys']))
+                        if author_roles['authors'] is not None:
+                            role_members=sorted({author_identity(record['url'],{'author':a}) for a in author_roles['authors']})
+                            if role_members!=members:
+                                member_method=author_role_policy+':'+author_roles['reason']
+                            members=role_members
+                            author='; '.join(members)
                     if metadata_exclusion(author):
                         counts['metadata_spam']+=1;continue
                     features=text_features(clean.norm)
@@ -242,8 +267,9 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
                                      raw_sha256=hashlib.sha256(raw_path.read_bytes()).hexdigest(),
                                      path=str(path),raw_path=str(raw_path),record=record,
                                      warc_sha256=hashlib.sha256(compressed).hexdigest(),author_method=metadata.get('author_method'))
-                    if members is not None:doc.update(authors=members,author_method=provenance_policy+':'+(coauthors['status'] if coauthors and coauthors['status']=='explicit-coauthors' else provenance['author_status']))
+                    if members is not None:doc.update(authors=members,author_method=member_method)
                     if profile_keys:doc['author_quota_keys']=profile_keys
+                    if author_roles is not None:doc['author_role_review']=author_roles
                     if config['clean_version']!=VERSION:
                         doc.update(clean_version=config['clean_version'],extraction_metadata=metadata)
                     if language is not None:doc['language_review']=language
