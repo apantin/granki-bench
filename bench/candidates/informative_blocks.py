@@ -17,7 +17,8 @@ VERSION = 'clean-v36-informative-blocks-candidate'
 COUNTERS = ('recovered_stack_output_blocks', 'preserved_stack_records',
             'recovered_help_output_blocks', 'preserved_help_formats',
             'separated_informative_commands', 'preserved_informative_text_tables',
-            'padded_informative_table_cells', 'unseen_informative_table_images',
+            'padded_informative_table_cells', 'wrapped_informative_header_rows',
+            'unseen_informative_table_images',
             'removed_flat_rss_tails', 'removed_flat_forum_tails',
             'removed_labeled_related_tails', 'unresolved_informative_blocks',
             'informative_blocks_review_required')
@@ -171,6 +172,27 @@ def program_table(node):
                       for c in element.get('class', '').split()) for element in node.iter())
 
 
+def wrap_explicit_header(node, width):
+    children = list(node)
+    start = int(bool(children and children[0].tag == 'caption'))
+    cells = []
+    for child in children[start:]:
+        if child.tag != 'th':
+            break
+        cells.append(child)
+    if not cells:
+        return 0
+    if (len(cells) != width or (node.text or '').strip()
+            or any((cell.tail or '').strip() for cell in cells)
+            or any(n.tag not in {'tr', 'thead', 'tbody', 'tfoot'} for n in children[start + len(cells):])):
+        return None
+    row = html.Element('tr')
+    node.insert(start, row)
+    for cell in cells:
+        row.append(cell)
+    return 1
+
+
 def recover_tables(main, counts):
     for node in list(main.xpath('.//table')):
         if not visible(node, main) or table_grid(node) is not None or program_table(node):
@@ -191,6 +213,10 @@ def recover_tables(main, counts):
         if any(c.xpath('.//img') and not c.text_content().strip() for r in rows for c in r):
             continue  # Галерея/неизвестная медиа-роль не является попыткой восстановления данных.
         clone = deepcopy(node)
+        wrapped = wrap_explicit_header(clone, width)
+        if wrapped is None:
+            counts['unresolved_informative_blocks'] += 1
+            continue
         for image in clone.xpath('.//img'):
             image.drop_tree()
         padded = 0
@@ -204,6 +230,7 @@ def recover_tables(main, counts):
         node.getparent().replace(node, clone)
         counts['preserved_informative_text_tables'] += 1
         counts['padded_informative_table_cells'] += padded
+        counts['wrapped_informative_header_rows'] += wrapped
         counts['unseen_informative_table_images'] += len(images)
 
 

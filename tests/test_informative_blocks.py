@@ -97,6 +97,23 @@ class InformativeBlocksTest(unittest.TestCase):
         self.assertEqual(meta['unseen_informative_table_images'], 2)
         self.assertGreater(meta['informative_blocks_review_required'], 0)
 
+    def test_explicit_header_cells_outside_a_row_are_wrapped_without_inventing_data(self):
+        source = self.source('<table><th>Name</th><th>First</th><th>Second</th>'
+                             '<tr><td>Sample</td><td>001</td><td>2.50</td></tr>'
+                             '<tr><td>Other</td><td>3</td></tr></table>Хвост таблицы.')
+        clean, meta = extract(source, self.url)
+        self.assertIn('| Name | First | Second |', clean.raw)
+        self.assertIn('| Sample | 001 | 2.50 |', clean.raw)
+        self.assertIn('| Other | 3 |  |', clean.raw)
+        self.assertIn('Хвост таблицы.', clean.raw)
+        self.assertEqual(meta['wrapped_informative_header_rows'], 1)
+        self.assertEqual(meta['padded_informative_table_cells'], 1)
+        for table in ['<table>Существенный текст вне ячеек.<th>A</th><th>B</th>'
+                      '<tr><td>One</td><td>Two</td></tr></table>',
+                      '<table><th>A</th><th>B</th><tr><td>One</td><td>Two</td></tr>'
+                      '<th>Смешанный заголовок после строки</th></table>']:
+            with self.subTest(table=table): self.unchanged(table)
+
     def test_table_code_image_only_cells_and_foreign_context_are_not_guessed(self):
         for body in ['<table><tr><td>A</td><td>B</td></tr><tr><td><img src="one.png"></td><td>Text</td></tr></table>',
                      '<table><tr><td>A</td><td>B</td></tr><tr><td><pre>print(42)</pre></td></tr></table>',
