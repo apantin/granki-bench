@@ -110,6 +110,8 @@ def extract(content: bytes | str, url: str = ''):
             node.drop_tree()
             counts['removed_signed_guest_insertions'] += 1
     for node in list(main):
+        if not isinstance(node.tag, str):
+            continue
         if (main.get('itemprop') == 'articleBody' and has(node, 'bytheway')
                 and embedded_card(node, main, url) == 'removed_embedded_promos'):
             node.drop_tree()

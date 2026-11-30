@@ -128,6 +128,17 @@ class SignedInsertsTest(unittest.TestCase):
                       '<p>Предлагаем клиентам новый вариант.</p><p>Если условие выполнено, используйте другую схему.</p>')
         self.check_unchanged(source)
 
+    def test_html_comments_between_roles_do_not_break_cleaning_or_lose_own_tail(self):
+        for itemprop in [False, True]:
+            source = page('<!-- служебный маркер -->Собственная мысль после комментария.'
+                          + comment() + invitation(), itemprop=itemprop)
+            with self.subTest(itemprop=itemprop):
+                clean, meta = extract(source, self.url)
+                self.assertIn('Собственная мысль после комментария.', clean.raw)
+                self.assertNotIn('Отдельная подписанная реплика.', clean.raw)
+                self.assertEqual(meta['removed_signed_guest_insertions'], 1)
+                self.assertEqual(meta['removed_service_invitations'], 1)
+
     def test_unrelated_publisher_and_unknown_scope_keep_previous(self):
         self.check_unchanged(page(comment() + invitation()), 'https://example.test/article')
         self.check_unchanged(page(comment()).replace('class="article-content"', 'class="unknown"'))
