@@ -10,6 +10,36 @@ from test_publication_body import xakep
 
 
 class PrimaryTextBuildTest(unittest.TestCase):
+    def test_v2_blogspot_types_are_rejected_before_cleaner_and_quotas(self):
+        from bench.primary_text_type_v2 import POLICY as V2
+        from test_primary_text_type_v2 import page, RULES, CHALLENGE
+        for source, status in [
+            (page(RULES, 'Правила выплаты'), 'explicit-primary-regulation'),
+            (page(CHALLENGE, 'АНОНС! Проект'), 'explicit-promotional-challenge'),
+        ]:
+            with self.subTest(status=status), patch.object(keyboard_chords, 'extract', side_effect=AssertionError('excluded source cleaned')):
+                docs, summary, _, _, _ = legacy.CleanVersionBuildTest().run_build(
+                    keyboard_chords.VERSION, host='sample.blogspot.com', source=source,
+                    config_extra={'primary_text_policy': V2})
+            self.assertEqual(docs, [])
+            self.assertEqual(summary['primary_text_type:'+status], 1)
+            self.assertEqual(summary['primary_text_policy'], V2)
+
+    def test_v2_optin_preserves_authored_text_bytes_and_old_policy(self):
+        from bench.primary_text_type_v2 import POLICY as V2
+        source = xakep('<p>Собственное техническое объяснение с выводом.</p>')
+        runner = legacy.CleanVersionBuildTest()
+        old, _, raw, norm, _ = runner.run_build(keyboard_chords.VERSION, source=source,
+                                              config_extra={'primary_text_policy': POLICY})
+        new, _, new_raw, new_norm, _ = runner.run_build(keyboard_chords.VERSION, source=source,
+                                                     config_extra={'primary_text_policy': V2})
+        self.assertEqual(raw, new_raw)
+        self.assertEqual(norm, new_norm)
+        for field in ['sha256', 'raw_sha256', 'warc_sha256']:
+            self.assertEqual(old[0][field], new[0][field])
+        self.assertEqual(old[0]['primary_text_review']['policy'], POLICY)
+        self.assertEqual(new[0]['primary_text_review']['policy'], V2)
+
     def test_translation_is_excluded_before_cleaning_and_quota(self):
         source = xakep('<p>Переведённый материал.</p><p><i>Перевод и адаптация материала Тестового автора <a href="https://source.example/original">Original title</a>.</i></p>')
         with patch.object(keyboard_chords, 'extract', side_effect=AssertionError('translation cleaned')):

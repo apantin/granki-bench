@@ -87,7 +87,12 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
     primary_text_policy=config.get('primary_text_policy')
     if 'primary_text_policy' in config:
         from bench.primary_text_type import POLICY as TEXT_POLICY,review as primary_text_review
-        if primary_text_policy!=TEXT_POLICY:
+        from bench.primary_text_type_v2 import POLICY as TEXT_POLICY_V2, review as primary_text_review_v2, REJECT_STATUSES
+        primary_text_reject_statuses={'explicit-translation-credit','explicit-webinar-outline'}
+        if primary_text_policy==TEXT_POLICY_V2:
+            primary_text_review=primary_text_review_v2
+            primary_text_reject_statuses=REJECT_STATUSES
+        elif primary_text_policy!=TEXT_POLICY:
             raise ValueError('Неизвестная политика типа первичного текста')
     author_role_policy=config.get('author_role_policy')
     if 'author_role_policy' in config:
@@ -167,7 +172,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
                     if primary_text_policy is not None:
                         text_type=primary_text_review(payload,record['url'])
                         counts['primary_text_type:'+text_type['status']]+=1
-                        if text_type['status'] in {'explicit-translation-credit','explicit-webinar-outline'}:
+                        if text_type['status'] in primary_text_reject_statuses:
                             continue
                     livejournal=None
                     if provenance_policy==LIVEJOURNAL_POLICY:
