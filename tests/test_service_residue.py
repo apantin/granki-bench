@@ -100,17 +100,28 @@ class ServiceResidueTest(unittest.TestCase):
         self.assertLess(clean.raw.index('02. Свой важный факт.'), clean.raw.index('Собственный вывод.'))
         self.assertEqual(meta['removed_empty_photo_ordinals'], 2)
 
-    def test_ordinary_lists_single_number_wrong_sequence_and_nested_labels_kept(self):
+    def test_ordinary_lists_single_number_and_nested_labels_kept(self):
         for body in ['Свои пункты:<br>01.<br>02.<br>Продолжение.',
                      'Своя проза.<br>01.<br>' + image(),
-                     gallery().replace('02. Свой', '04. Свой'),
-                     gallery().replace('03.<br>', '02.<br>'),
                      '<div>' + gallery() + '</div>',
                      '<ul><li>01.</li><li>02.</li></ul>' + image(),
                      gallery().replace(image(), '<a href="/reference/">Ссылка с собственным объяснением</a>')]:
             with self.subTest(body=body):
                 self.unchanged(journal(body), self.lj)
         self.unchanged(journal(gallery()), 'https://other.example/post')
+
+    def test_repeated_or_reordered_photo_numbers_and_other_numbered_prose(self):
+        for body in [gallery().replace('02. Свой', '04. Свой'),
+                     gallery().replace('03.<br>', '02.<br>'),
+                     gallery() + '<br>04. Свой комментарий к видео.<br><iframe></iframe>']:
+            with self.subTest(body=body):
+                clean, meta = extract(journal(body), self.lj)
+                self.assertNotIn('\n01.\n', clean.raw)
+                self.assertIn('Свой важный факт.', clean.raw)
+                self.assertEqual(meta['removed_empty_photo_ordinals'], 2)
+                if 'комментарий' in body:
+                    self.assertIn('04. Свой комментарий к видео.', clean.raw)
+        self.unchanged(journal(gallery() + '<br>04.<br>Без связанного изображения.'), self.lj)
 
     def test_unsafe_image_or_inline_foreign_role_is_kept(self):
         for body in [gallery().replace('<img ', '<img onload="untrusted()" '),

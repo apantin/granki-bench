@@ -95,13 +95,17 @@ def empty_photo_ordinals(main):
         match = re.fullmatch(r'([0-9]{1,3})\.(?:\s+(.+))?', (node.tail or '').strip())
         if not match:
             continue
-        if len(node) or (node.text or '').strip() or not safe(node) or not next_picture(node):
+        if len(node) or (node.text or '').strip() or not safe(node):
             return 0
+        if not next_picture(node):
+            if match[2] is None:
+                return 0
+            continue  # Собственный номерной абзац, например перед видео, остаётся.
         labels.append((int(match[1]), node, match[2]))
-    # Целая последовательность привязанных к изображениям подписей. Обычный
-    # список, одиночное число и неоднозначный порядок не считаются галереей.
+    # Роль задаётся соседством с фотографией, а не правильностью нумерации.
+    # Обычный список, одиночное число и неподтверждённые пустые строки остаются.
     numbers = [n for n, _, _ in labels]
-    if len(numbers) < 2 or any(b != a + 1 for a, b in zip(numbers, numbers[1:])):
+    if len(set(numbers)) < 2:
         return 0
     removed = 0
     for _, node, prose in labels:
