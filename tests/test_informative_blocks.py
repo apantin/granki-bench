@@ -101,7 +101,23 @@ class InformativeBlocksTest(unittest.TestCase):
         for body in ['<table><tr><td>A</td><td>B</td></tr><tr><td><img src="one.png"></td><td>Text</td></tr></table>',
                      '<table><tr><td>A</td><td>B</td></tr><tr><td><pre>print(42)</pre></td></tr></table>',
                      '<blockquote><table><tr><td>A</td><td>B</td></tr><tr><td>C</td></tr></table></blockquote>']:
-            with self.subTest(body=body): self.unchanged(body)
+            with self.subTest(body=body):
+                self.unchanged(body)
+                self.assertEqual(extract(self.source(body), self.url)[1]['unresolved_informative_blocks'], 0)
+
+    def test_css_typed_program_table_never_becomes_plain_data(self):
+        for table_class, cell_class, inner in [('code', '', 'print(42)'),
+                ('', 'gutter', 'print(42)'), ('', '', '<span class="language-python">print(42)</span>'),
+                ('highlighttable', '', 'print(42)')]:
+            body = ('<table class="' + table_class + '"><tr><td>Line</td><td>Program</td></tr>'
+                    '<tr><td class="' + cell_class + '">1</td><td>' + inner + '</td></tr>'
+                    '<tr><td>2</td></tr></table>')
+            with self.subTest(table_class=table_class, cell_class=cell_class, inner=inner):
+                source = self.source(body)
+                clean, meta = extract(source, self.url)
+                self.assertEqual(clean, previous(source, self.url)[0])
+                self.assertNotIn('print(42)', clean.raw)
+                self.assertEqual(meta['preserved_informative_text_tables'], 0)
 
     def test_rss_tail_after_br_keeps_the_article_and_empty_clear_container(self):
         source = self.source('<p>Важное условие перед подпиской.</p><br>'

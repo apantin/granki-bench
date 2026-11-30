@@ -163,9 +163,17 @@ def replace_outputs(main, counts):
         node.getparent().replace(node, replacement)
 
 
+def program_table(node):
+    roles = {'code', 'sourcecode', 'syntaxhighlighter', 'highlight', 'highlighttable',
+             'codehilite', 'prettyprint', 'hljs', 'gutter', 'linenos', 'linenums'}
+    return any(roles.intersection(c.casefold() for c in element.get('class', '').split())
+               or any(c.casefold().startswith(('language-', 'lang-', 'code-', 'code_', 'hljs-'))
+                      for c in element.get('class', '').split()) for element in node.iter())
+
+
 def recover_tables(main, counts):
     for node in list(main.xpath('.//table')):
-        if not visible(node, main) or table_grid(node) is not None:
+        if not visible(node, main) or table_grid(node) is not None or program_table(node):
             continue
         if (not safe(node) or any(n.tag not in TABLE_TAGS or not safe(n) for n in node.iterdescendants())
                 or node.xpath('.//table|.//pre|.//code|.//blockquote|.//q')
@@ -181,8 +189,7 @@ def recover_tables(main, counts):
         if any(len(n) or (n.text or '').strip() for n in images):
             continue
         if any(c.xpath('.//img') and not c.text_content().strip() for r in rows for c in r):
-            counts['unresolved_informative_blocks'] += 1
-            continue
+            continue  # Галерея/неизвестная медиа-роль не является попыткой восстановления данных.
         clone = deepcopy(node)
         for image in clone.xpath('.//img'):
             image.drop_tree()
