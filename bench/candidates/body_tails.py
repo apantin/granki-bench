@@ -10,7 +10,7 @@ from .text_tables import safe
 from .navigation import destination, tracking_only
 from .keyboard_chords import repair_markup
 from .publication_cleanup import normalized
-from ..cleaning import extracted_text
+from ..cleaning import CleanText
 from ..html_structure import choose_main, choose_editorial_main, decode
 from ..publication_body import bind, has
 
@@ -214,11 +214,21 @@ def extract(content: bytes | str, url: str = ''):
     if dom_changed:
         after.update({key: metadata[key] for key in ['author', 'author_method', 'title', 'date'] if key in metadata})
         after['recovered_keyboard_chord_markup'] = chords
-    raw = clean.raw
+    raw, norm = clean.raw, clean.norm
     if (journal and main is not None and method == metadata.get('extraction_method')
             and main.tag == 'article' and has(main, 'b-singlepost-body') and safe(main)):
-        raw, counts['removed_series_footer_links'] = series_tail(main, raw, url)
-        raw, counts['removed_partner_footers'] = partner_tail(main, raw)
-    if raw != clean.raw:
-        clean = extracted_text(raw, code_blocks=clean.code_blocks)
+        for counter, remove in [
+                ('removed_series_footer_links', lambda text: series_tail(main, text, url)),
+                ('removed_partner_footers', lambda text: partner_tail(main, text))]:
+            candidate_raw, count = remove(raw)
+            if not count:
+                continue
+            candidate_norm, norm_count = remove(norm)
+            if norm_count != count:
+                counts['unresolved_body_tail_cleanup'] += 1
+                continue
+            raw, norm = candidate_raw, candidate_norm
+            counts[counter] = count
+    if (raw, norm) != (clean.raw, clean.norm):
+        clean = CleanText(raw, norm, clean.code_blocks)
     return clean, after | counts | dict(clean_version=VERSION)

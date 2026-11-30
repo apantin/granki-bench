@@ -80,6 +80,20 @@ class BodyTailsTest(unittest.TestCase):
         source = journal('<p>Организаторы помогают авторам, а генеральный партнер меняется.</p>')
         self.unchanged(source, self.lj)
 
+    def test_inherited_norm_only_soft_hyphen_repair_survives_footer_removal(self):
+        for footer in [sponsors(), parts()]:
+            with self.subTest(footer=footer):
+                source = journal('Собст\u00adвенная мысль автора.<br>' + footer)
+                before, _ = previous(source, self.lj)
+                self.assertIn('\u00ad', before.raw)
+                self.assertNotIn('\u00ad', before.norm)
+                clean, _ = extract(source, self.lj)
+                self.assertIn('\u00ad', clean.raw)
+                self.assertNotIn('\u00ad', clean.norm)
+                self.assertIn('Собственная мысль автора.', clean.norm)
+                self.assertNotIn('Организаторы', clean.raw)
+                self.assertNotIn('Part I', clean.raw)
+
     def test_series_footer_links_are_removed_after_own_text(self):
         source = journal('Своя история.<br>Собственный финал.<br>' + parts())
         clean, meta = extract(source, self.lj)
