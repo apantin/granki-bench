@@ -87,8 +87,16 @@ class BodyTailsTest(unittest.TestCase):
         self.assertIn('Собственный финал.', clean.raw)
         self.assertEqual(meta['removed_series_footer_links'], 3)
 
+    def test_community_post_may_link_to_one_personal_series_blog(self):
+        source = journal('Собственный рассказ сообщества.<br>' + parts())
+        clean, meta = extract(source, 'https://community.livejournal.com/9.html')
+        self.assertIn('Собственный рассказ сообщества.', clean.raw)
+        self.assertNotIn('Part I', clean.raw)
+        self.assertEqual(meta['removed_series_footer_links'], 3)
+
     def test_other_host_wrong_sequence_and_following_own_text_keep_links(self):
         for body in [parts().replace('https://writer.livejournal.com/2.html', 'https://other.example/2.html'),
+                     parts().replace('https://writer.livejournal.com/2.html', 'https://other.livejournal.com/2.html'),
                      parts().replace('Part II</a>', 'Part IV</a>'),
                      parts() + 'Своё продолжение.',
                      '<div>' + parts() + '</div>',

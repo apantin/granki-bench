@@ -127,7 +127,7 @@ def roman(number):
 
 
 def series_tail(main, raw, url):
-    links = []
+    links = []; target_host = None
     for node in reversed(main):
         if (node.tail or '').strip() or not isinstance(node.tag, str):
             break
@@ -141,10 +141,13 @@ def series_tail(main, raw, url):
                 or not re.fullmatch(r'Part [IVXLCDM]+', node.text_content().strip())):
             break
         target = destination(node, url)
-        if (target is None or target.hostname != urlsplit(url).hostname
+        if (target is None or not target.hostname.endswith('.livejournal.com')
                 or not re.fullmatch(r'/[0-9]+\.html', target.path)
                 or target.query):
             return raw, 0
+        if target_host is not None and target_host != target.hostname:
+            return raw, 0
+        target_host = target.hostname
         links.append(node.text_content().strip())
     labels = list(reversed(links))
     if len(labels) < 2 or labels != ['Part ' + roman(i + 1) for i in range(len(labels))]:
