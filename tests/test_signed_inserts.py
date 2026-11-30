@@ -139,6 +139,11 @@ class SignedInsertsTest(unittest.TestCase):
                 self.assertEqual(meta['removed_signed_guest_insertions'], 1)
                 self.assertEqual(meta['removed_service_invitations'], 1)
 
+    def test_removing_guest_does_not_join_own_words_before_and_after_block(self):
+        source = page('Собственный тезис' + comment() + 'и собственное уточнение.')
+        clean, _ = extract(source, self.url)
+        self.assertIn('Собственный тезис и собственное уточнение.', clean.raw)
+
     def test_unrelated_publisher_and_unknown_scope_keep_previous(self):
         self.check_unchanged(page(comment() + invitation()), 'https://example.test/article')
         self.check_unchanged(page(comment()).replace('class="article-content"', 'class="unknown"'))

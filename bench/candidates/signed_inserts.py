@@ -22,6 +22,14 @@ def signature(value):
     return ' '.join((value or '').casefold().replace('ё', 'е').split()).rstrip(' ,')
 
 
+def drop_insertion(node):
+    # После удаления блочной врезки собственные слова с двух сторон
+    # не должны склеиваться, даже если издатель не оставил пробел в tail.
+    if node.tail and not node.tail[0].isspace():
+        node.tail = '\n\n' + node.tail
+    node.drop_tree()
+
+
 def native_author(main):
     articles = [n for n in main.iterancestors() if n.get('itemtype') in SCHEMA]
     if len(articles) != 1:
@@ -107,19 +115,19 @@ def extract(content: bytes | str, url: str = ''):
         elif signature(name) == signature(primary):
             counts['kept_primary_signed_insertions'] += 1
         else:
-            node.drop_tree()
+            drop_insertion(node)
             counts['removed_signed_guest_insertions'] += 1
     for node in list(main):
         if not isinstance(node.tag, str):
             continue
         if (main.get('itemprop') == 'articleBody' and has(node, 'bytheway')
                 and embedded_card(node, main, url) == 'removed_embedded_promos'):
-            node.drop_tree()
+            drop_insertion(node)
             counts['removed_article_body_promos'] += 1
         elif has(node, 'incut'):
             for paragraph in list(node):
                 if service_invitation(paragraph, main, url):
-                    paragraph.drop_tree()
+                    drop_insertion(paragraph)
                     counts['removed_service_invitations'] += 1
     removed = sum(value for key, value in counts.items() if key.startswith('removed_'))
     if not removed:
