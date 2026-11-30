@@ -28,6 +28,7 @@ class NormGuardTest(unittest.TestCase):
         self.assertEqual(check(valid | {'clean_version': 'clean-v22-keyboard-chords-candidate'}), [])
         self.assertEqual(check(valid | {'clean_version': 'clean-v23-blogspot-uniform-candidate'}), [])
         self.assertEqual(check(valid | {'clean_version': 'clean-v29-contextual-blocks-candidate'}), [])
+        self.assertEqual(check(valid | {'clean_version': 'clean-v31-text-tables-candidate'}), [])
         for value in [valid | {'completeness_policy': None}, valid | {'completeness_policy': 'future'},
                       valid | {'clean_version': []}, valid | {'clean_version': {}},
                       valid | {'clean_version': 'clean-v3'}, valid | {'clean_version': 'clean-v30-unknown-candidate'},
