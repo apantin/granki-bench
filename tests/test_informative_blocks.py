@@ -97,6 +97,15 @@ class InformativeBlocksTest(unittest.TestCase):
         self.assertEqual(meta['unseen_informative_table_images'], 2)
         self.assertGreater(meta['informative_blocks_review_required'], 0)
 
+    def test_comments_in_tables_do_not_raise_or_hide_program_roles(self):
+        for body in [
+            '<table><tr><td>A<!-- note --></td><td>B</td></tr>'
+            '<tr><td>One</td><td>Two</td></tr></table>',
+            '<table><!-- note --><tr><td class="code">print(42)</td>'
+            '<td class="gutter">1</td></tr><tr><td>other()</td><td>2</td></tr></table>',
+        ]:
+            with self.subTest(body=body): self.unchanged(body)
+
     def test_explicit_header_cells_outside_a_row_are_wrapped_without_inventing_data(self):
         source = self.source('<table><th>Name</th><th>First</th><th>Second</th>'
                              '<tr><td>Sample</td><td>001</td><td>2.50</td></tr>'

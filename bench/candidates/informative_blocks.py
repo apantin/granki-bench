@@ -167,9 +167,9 @@ def replace_outputs(main, counts):
 def program_table(node):
     roles = {'code', 'sourcecode', 'syntaxhighlighter', 'highlight', 'highlighttable',
              'codehilite', 'prettyprint', 'hljs', 'gutter', 'linenos', 'linenums'}
-    return any(roles.intersection(c.casefold() for c in element.get('class', '').split())
+    return any(roles.intersection(c.casefold() for c in (element.get('class') or '').split())
                or any(c.casefold().startswith(('language-', 'lang-', 'code-', 'code_', 'hljs-'))
-                      for c in element.get('class', '').split()) for element in node.iter())
+                      for c in (element.get('class') or '').split()) for element in node.iter())
 
 
 def wrap_explicit_header(node, width):
