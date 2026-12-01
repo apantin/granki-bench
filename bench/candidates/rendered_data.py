@@ -82,6 +82,7 @@ def table_style(value):
             continue
         key, sep, val = declaration.strip().lower().partition(':')
         key, val = key.strip(), val.strip()
+        val = re.sub(r'\s*!important\s*$', '', val)
         if not sep or not (key in {'width', 'max-width', 'min-width'} and re.fullmatch(r'\d+(?:\.\d+)?(?:%|px)', val)
                            or key == 'table-layout' and val in {'fixed', 'auto'}
                            or key == 'border-collapse' and val in {'collapse', 'separate'}):
@@ -103,7 +104,7 @@ def responsive_copy(desktop, mobile, raw):
     allowed = INLINE | {'table', 'thead', 'tbody', 'tr', 'th', 'td', 'p'}
     if any(not isinstance(n.tag, str) or n.tag not in allowed or not safe(n)
            or n.get('hidden') is not None or n.get('aria-hidden') == 'true'
-           or n.get('style') and (n is not table or not table_style(n.get('style')))
+           or n.get('style') and (n.tag not in {'table', 'th', 'td'} or not table_style(n.get('style')))
            for n in table.iter()):
         return None
     grid = table_grid(table)

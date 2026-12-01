@@ -106,6 +106,16 @@ class RenderedDataTest(unittest.TestCase):
                        MOBILE.replace('<ol class="list"', '<ol start="4" class="list"', 1)]:
             with self.subTest(mobile=mobile): self.unchanged(TABLE + mobile)
 
+    def test_fixed_table_and_cell_widths_do_not_change_equivalence(self):
+        table = TABLE.replace('width:100%;table-layout:fixed', 'width:900px!important;')
+        table = table.replace('<th>Локально', '<th style="width:500px;">Локально')
+        table = table.replace('<th>Удалённо', '<th style="width:400px;">Удалённо')
+        clean, meta = extract(self.source(table + MOBILE), self.url)
+        self.assertEqual(clean.raw.count('Быстрый режим'), 1)
+        self.assertEqual(meta['removed_responsive_table_copies'], 1)
+        self.unchanged(table.replace('width:500px;', 'visibility:hidden!important;') + MOBILE)
+        self.unchanged(table.replace('width:500px;', 'width:calc(100% - 5px);') + MOBILE)
+
     def test_nonadjacent_untyped_foreign_or_invisible_pair_is_not_removed(self):
         for body in [TABLE + '<p>Отдельное пояснение.</p>' + MOBILE,
                      TABLE + MOBILE.replace('showmobile-and-tablet', 'other-layout'),
