@@ -50,6 +50,14 @@ class CommentResultsTest(unittest.TestCase):
         self.assertEqual(meta['unwrapped_commented_result_tables'], 1)
         self.assertEqual(clean.code_blocks, 1)
 
+    def test_result_header_may_end_the_last_initialization_line(self):
+        program = PROGRAM.replace('intptr_t unit = 1;\n// Results:', 'intptr_t unit = 1; // Результат:')
+        clean, meta = extract(self.source('<pre>' + program + '</pre>'), self.url)
+        self.assertIn('| intptr_t r1 = a * b; | -2048 |', clean.raw)
+        self.assertEqual(meta['preserved_commented_results'], 3)
+        self.assertEqual(clean.code_blocks, 1)
+        self.unchanged('<pre>' + program.replace('unit = 1;', 'unit = unknown();') + '</pre>')
+
     def test_typed_cpp_program_remains_masked_while_reported_values_are_preserved(self):
         clean, meta = extract(self.source('<pre class="language-cpp"><code>' + PROGRAM + '</code></pre>'), self.url)
         self.assertEqual(meta['preserved_commented_results'], 3)

@@ -27,6 +27,7 @@ DECL = re.compile(r'(?P<statement>(?P<type>' + TYPE + r')\s+(?P<name>' + NAME + 
 RESULT = re.compile(DECL.pattern + r'\s*//\s*(?P<result>' + INTEGER + r')')
 TOKEN = re.compile(r'0[xX][0-9A-Fa-f]+|\d+|' + NAME + r'|[-+*/%()]')
 HEADERS = {'// результат:', '// результаты:', '// result:', '// results:'}
+HEADER_SUFFIX = re.compile(r'//\s*(?:результат|результаты|result|results):\s*$', re.I)
 PRE_CLASSES = {'prettyprint', 'code', 'language-c', 'language-cpp', 'lang-c', 'lang-cpp'}
 
 
@@ -90,7 +91,16 @@ def expression(value, names):
 def parse(value):
     if any(x in value for x in ['"', "'", '`', '/*', '*/', '{', '}']):
         return None
-    lines = [line.strip() for line in value.splitlines() if line.strip()]
+    lines = []
+    for line in (line.strip() for line in value.splitlines() if line.strip()):
+        header = HEADER_SUFFIX.search(line)
+        if header is not None:
+            prefix = line[:header.start()].strip()
+            if prefix:
+                lines.append(prefix)
+            lines.append('// results:')
+        else:
+            lines.append(line)
     headers = [i for i, line in enumerate(lines) if line.casefold() in HEADERS]
     if len(headers) != 1 or headers[0] == 0:
         return None
@@ -121,7 +131,7 @@ def repair(main):
         value = result_text(node)
         result = parse(value) if value is not None else None
         if result is None:
-            if any(line.strip().casefold() in HEADERS for line in node.text_content().splitlines()):
+            if any(HEADER_SUFFIX.search(line) for line in node.text_content().splitlines()):
                 counts['unresolved_commented_results'] += 1
             continue
         replacement = html.Element('div')
