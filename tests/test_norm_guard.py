@@ -30,6 +30,7 @@ class NormGuardTest(unittest.TestCase):
         self.assertEqual(check(valid | {'clean_version': 'clean-v29-contextual-blocks-candidate'}), [])
         self.assertEqual(check(valid | {'clean_version': 'clean-v31-text-tables-candidate'}), [])
         self.assertEqual(check(valid | {'clean_version': 'clean-v32-signed-inserts-candidate'}), [])
+        self.assertEqual(check(valid | {'clean_version': 'clean-v38-rendered-data-candidate'}), [])
         for value in [valid | {'completeness_policy': None}, valid | {'completeness_policy': 'future'},
                       valid | {'clean_version': []}, valid | {'clean_version': {}},
                       valid | {'clean_version': 'clean-v3'}, valid | {'clean_version': 'clean-v30-unknown-candidate'},
