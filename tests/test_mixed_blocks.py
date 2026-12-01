@@ -46,8 +46,10 @@ class MixedBlocksTest(unittest.TestCase):
     def test_italic_explanatory_math_preserves_all_steps_and_formulas(self):
         source = self.source('<pre><i>' + MATH + '</i></pre>')
         clean, meta = extract(source, self.url)
-        for value in ['Рассчитаем направления', 'A = Q1 - Q0;', 'C = (A + B) / 2;', 'Содержательный вывод']:
+        for value in ['Рассчитаем направления', 'A = Q1 − Q0;', 'C = (A + B) / 2;', 'Содержательный вывод']:
             self.assertIn(value, clean.raw)
+        self.assertIn('A = Q1 − Q0;', clean.norm)
+        self.assertNotIn('A = Q1 — Q0;', clean.norm)
         self.assertEqual(clean.code_blocks, 0)
         self.assertEqual(meta['preserved_explanatory_math_blocks'], 1)
 

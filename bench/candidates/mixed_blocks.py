@@ -161,7 +161,8 @@ def repair(main):
             for description, formulas in math:
                 etree.SubElement(replacement, 'p').text = description
                 for formula in formulas:
-                    etree.SubElement(replacement, 'p').text = formula
+                    # Отдельный математический минус не становится прозаическим тире в norm.
+                    etree.SubElement(replacement, 'p').text = formula.replace('-', '−')
             counts['preserved_explanatory_math_blocks'] += 1
         replacement.tail = container.tail
         container.getparent().replace(container, replacement)
