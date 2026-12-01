@@ -18,6 +18,7 @@ COUNTERS = ('recovered_mixed_blocks', 'preserved_comparison_results',
             'unresolved_mixed_blocks', 'mixed_blocks_review_required')
 COMPARISON = re.compile(r'(\d+-bit system):\s*(sizeof\(\s*[A-Za-z_][A-Za-z0-9_.\[\]]*\s*\))\s*=\s*(\d+)')
 FORMULA = re.compile(r'[A-Za-z][A-Za-z0-9_]*\s*=\s*([A-Za-z0-9_+*/.,\[\]() \t-]+);')
+LEXICAL_SPANS = {'keyword', 'type', 'number', 'operator', 'identifier'}
 
 
 def typed_program(node):
@@ -28,17 +29,25 @@ def typed_program(node):
 
 
 def block_text(node):
-    """Только текст, br и один нейтральный курсив вокруг всего блока."""
-    if (len(node) == 1 and node[0].tag == 'i' and not node[0].attrib
-            and not (node.text or '').strip() and not (node[0].tail or '').strip()):
-        clone = deepcopy(node)
-        child = clone[0]
-        clone.text = child.text
-        for item in list(child):
-            clone.append(item)
-        clone.remove(child)
-        return pre_text(clone)
-    return pre_text(node)
+    """Текст/br и нейтральное оформление, без стилей, строковых или цитатных ролей."""
+    clone = deepcopy(node)
+    for child in list(clone.iterdescendants()):
+        if not safe(child):
+            return None
+        if child.tag == 'br':
+            if child.attrib or len(child) or child.text:
+                return None
+            continue
+        if child.tag == 'span':
+            if (set(child.attrib) - {'class'}
+                    or set(c.casefold() for c in child.get('class', '').split()) - LEXICAL_SPANS):
+                return None
+        elif child.tag not in {'i', 'em', 'b', 'strong'} or child.attrib:
+            return None
+    for child in list(clone.iterdescendants()):
+        if child.tag != 'br':
+            child.drop_tag()
+    return pre_text(clone)
 
 
 def comparison_results(value):
@@ -108,7 +117,7 @@ def target(node, main):
     table = tables[0]
     if (set(table.get('class', '').split()) != {'code'}
             or code_table_blocks(table) != [node]
-            or any(n.tag not in {'table', 'tbody', 'tr', 'td', 'pre', 'i', 'br', 'code'}
+            or any(n.tag not in {'table', 'tbody', 'tr', 'td', 'pre', 'i', 'em', 'b', 'strong', 'br', 'code', 'span'}
                    for n in table.iter())
             or len(table.xpath('./tr|./tbody/tr')) != 1
             or len(table.xpath('./tr/td|./tbody/tr/td')) != 1

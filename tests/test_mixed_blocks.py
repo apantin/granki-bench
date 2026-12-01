@@ -51,6 +51,20 @@ class MixedBlocksTest(unittest.TestCase):
         self.assertEqual(clean.code_blocks, 0)
         self.assertEqual(meta['preserved_explanatory_math_blocks'], 1)
 
+    def test_legacy_keyword_spans_keep_results_but_string_and_comment_roles_do_not(self):
+        program = '<span class="KEYWORD">long</span> *items[9];\n<span class="KEYWORD">unsigned</span> char bytes = sizeof(items);'
+        block = '<pre>' + program + '\n' + RESULTS + '</pre>'
+        source = self.source('<table class="code" width="95%"><tr><td>' + block + '</td></tr></table>')
+        clean, meta = extract(source, self.url)
+        self.assertIn('| 64-bit system | sizeof(items) | 72 |', clean.raw)
+        self.assertNotIn('unsigned char bytes', clean.raw)
+        self.assertEqual(clean.code_blocks, 1)
+        self.assertEqual(meta['unwrapped_mixed_code_tables'], 1)
+        for role in ['STRING', 'COMMENT', 'language-python', 'unknown']:
+            with self.subTest(role=role):
+                self.unchanged('<pre>' + PROGRAM + '\n<span class="' + role + '">' + RESULTS + '</span></pre>')
+        self.unchanged(block.replace('class="KEYWORD"', 'style="display:none"'))
+
     def test_partial_or_mixed_output_does_not_authorize_program_unmasking(self):
         for value in [PROGRAM + '\n' + RESULTS.splitlines()[0],
                       PROGRAM + '\n' + RESULTS + '\nexecute_next();',
