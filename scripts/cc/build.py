@@ -43,7 +43,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
     if config['clean_version']==VERSION:
         extractor=html_article
     else:
-        from bench.candidates import technical_markup,editorial_roles,keyboard_chords,blogspot_uniform,code_boundaries,formatted_code,command_reference,publisher_roles,author_credits,contextual_blocks,navigation,text_tables,signed_inserts,body_tails,service_residue,console_results,informative_blocks,mixed_blocks,rendered_data,comment_results
+        from bench.candidates import technical_markup,editorial_roles,keyboard_chords,blogspot_uniform,code_boundaries,formatted_code,command_reference,publisher_roles,author_credits,contextual_blocks,navigation,text_tables,signed_inserts,body_tails,service_residue,console_results,informative_blocks,mixed_blocks,rendered_data,comment_results,terminal_navigation
         if config['clean_version']==technical_markup.VERSION:
             extractor=technical_markup.extract
         elif config['clean_version']==editorial_roles.VERSION:
@@ -84,6 +84,8 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
             extractor=rendered_data.extract
         elif config['clean_version']==comment_results.VERSION:
             extractor=comment_results.extract
+        elif config['clean_version']==terminal_navigation.VERSION:
+            extractor=terminal_navigation.extract
         else:
             raise ValueError('Неизвестная версия очистки в рецепте')
     provenance_policy=config.get('provenance_policy')
@@ -91,7 +93,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
     previous_provenance='primary-source-series-v8' if provenance_policy==LIVEJOURNAL_POLICY else provenance_policy
     completeness_policy=config.get('completeness_policy')
     if 'completeness_policy' in config:
-        if completeness_policy!='explicit-source-cut-v1' or config['clean_version'] not in ('clean-v20-technical-markup-candidate','clean-v21-editorial-roles-candidate','clean-v22-keyboard-chords-candidate','clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate','clean-v28-author-credits-candidate','clean-v29-contextual-blocks-candidate','clean-v30-navigation-candidate','clean-v31-text-tables-candidate','clean-v32-signed-inserts-candidate','clean-v33-body-tails-candidate','clean-v34-service-residue-candidate','clean-v35-console-results-candidate','clean-v36-informative-blocks-candidate','clean-v37-mixed-blocks-candidate','clean-v38-rendered-data-candidate','clean-v39-comment-results-candidate'):
+        if completeness_policy!='explicit-source-cut-v1' or config['clean_version'] not in ('clean-v20-technical-markup-candidate','clean-v21-editorial-roles-candidate','clean-v22-keyboard-chords-candidate','clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate','clean-v28-author-credits-candidate','clean-v29-contextual-blocks-candidate','clean-v30-navigation-candidate','clean-v31-text-tables-candidate','clean-v32-signed-inserts-candidate','clean-v33-body-tails-candidate','clean-v34-service-residue-candidate','clean-v35-console-results-candidate','clean-v36-informative-blocks-candidate','clean-v37-mixed-blocks-candidate','clean-v38-rendered-data-candidate','clean-v39-comment-results-candidate','clean-v40-terminal-navigation-candidate'):
             raise ValueError('Неизвестная политика полноты или несовместимая очистка')
     publication_policy=config.get('publication_policy')
     if 'publication_policy' in config:
@@ -248,7 +250,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
                             counts['residual_role:'+role]+=1
                         if residual['status'] in {'explicit-residue','review-required'}:continue
                     author=author_identity(record['url'],metadata)
-                    if config['clean_version'] in {'clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate','clean-v28-author-credits-candidate','clean-v29-contextual-blocks-candidate','clean-v30-navigation-candidate','clean-v31-text-tables-candidate','clean-v32-signed-inserts-candidate','clean-v33-body-tails-candidate','clean-v34-service-residue-candidate','clean-v35-console-results-candidate','clean-v36-informative-blocks-candidate','clean-v37-mixed-blocks-candidate','clean-v38-rendered-data-candidate','clean-v39-comment-results-candidate'} and (urlsplit(record['url']).hostname or '').endswith('.blogspot.com') and metadata['unresolved_blogspot_posts']:
+                    if config['clean_version'] in {'clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate','clean-v28-author-credits-candidate','clean-v29-contextual-blocks-candidate','clean-v30-navigation-candidate','clean-v31-text-tables-candidate','clean-v32-signed-inserts-candidate','clean-v33-body-tails-candidate','clean-v34-service-residue-candidate','clean-v35-console-results-candidate','clean-v36-informative-blocks-candidate','clean-v37-mixed-blocks-candidate','clean-v38-rendered-data-candidate','clean-v39-comment-results-candidate','clean-v40-terminal-navigation-candidate'} and (urlsplit(record['url']).hostname or '').endswith('.blogspot.com') and metadata['unresolved_blogspot_posts']:
                         counts['blogspot_unbound_primary_post']+=1;continue
                     members=None;profile_keys=[];member_method=None
                     if provenance and provenance['author_status']!='not-applicable':
