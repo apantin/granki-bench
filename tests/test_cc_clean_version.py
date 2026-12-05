@@ -76,6 +76,19 @@ class CleanVersionBuildTest(unittest.TestCase):
                 build.build({'clean_version': 'unknown'}, [], folder)
             self.assertEqual(list(folder.iterdir()), [])
 
+    def test_v44_real_build_removes_bound_editorial_introduction(self):
+        from bench.candidates.bound_introductions import VERSION as version
+        from test_editorial_roles import netology
+        source = netology('<p>Юрист Иван Петров рассказал «Нетологии», как читать договор.</p>'
+                          '<p>Здесь собственное подробное объяснение автора о том, как работать с договором.</p>')
+        selected, summary, raw, _, _ = self.run_build(version, host='netology.ru', source=source,
+            config_extra={'completeness_policy': 'explicit-source-cut-v1'})
+        self.assertEqual(len(selected), 1)
+        self.assertNotIn('рассказал', raw[0])
+        self.assertIn('собственное подробное объяснение', raw[0])
+        self.assertEqual(selected[0]['extraction_metadata']['removed_bound_editorial_introductions'], 1)
+        self.assertEqual(summary['clean_version'], version)
+
     def test_v21_real_build_removes_related_widget_and_keeps_author_paragraphs(self):
         source = ('<html><body><h1>Основная статья</h1><section itemprop="articleBody">'
                   '<p>Своя вводка.</p><div class="readblogmore">'
