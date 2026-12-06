@@ -35,6 +35,7 @@ class NormGuardTest(unittest.TestCase):
         self.assertEqual(check(valid | {'clean_version': 'clean-v40-terminal-navigation-candidate'}), [])
         self.assertEqual(check(valid | {'clean_version': 'clean-v43-blog-residue-candidate'}), [])
         self.assertEqual(check(valid | {'clean_version': 'clean-v47-quoted-captions-candidate'}), [])
+        self.assertEqual(check(valid | {'clean_version': 'clean-v48-article-captions-candidate'}), [])
         for value in [valid | {'completeness_policy': None}, valid | {'completeness_policy': 'future'},
                       valid | {'clean_version': []}, valid | {'clean_version': {}},
                       valid | {'clean_version': 'clean-v3'}, valid | {'clean_version': 'clean-v30-unknown-candidate'},
@@ -72,6 +73,7 @@ class NormGuardTest(unittest.TestCase):
         self.assertEqual(check('explicit-residual-roles-v2'), [])
         self.assertEqual(check('explicit-residual-roles-v3'), [])
         self.assertEqual(check('article-residual-roles-v5'), [])
+        self.assertEqual(check('article-residual-roles-v6'), [])
         for value in [None, True, 'future', [], {}, {'exclude': ['one-document']}]:
             self.assertTrue(check(value))
 
