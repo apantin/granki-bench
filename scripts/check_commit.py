@@ -104,7 +104,7 @@ def norm_problems(path: str, data: bytes) -> list[str]:
             return ['неизвестная политика типа первичного текста']
         if 'author_role_policy' in config and config['author_role_policy'] not in {'explicit-author-roles-v1','explicit-author-roles-v2'}:
             return ['неизвестная политика авторских ролей']
-        if 'residual_role_policy' in config and config['residual_role_policy'] not in ('explicit-residual-roles-v1','explicit-residual-roles-v2','explicit-residual-roles-v3'):
+        if 'residual_role_policy' in config and config['residual_role_policy'] not in ('explicit-residual-roles-v1','explicit-residual-roles-v2','explicit-residual-roles-v3','article-residual-roles-v4'):
             return ['неизвестная политика оставшихся служебных/цитатных ролей']
         paused=config.get('paused_domains',[])
         if not isinstance(paused,list) or any(not isinstance(k,str) or
