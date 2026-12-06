@@ -243,9 +243,13 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
                     if config['clean_version'] in {'clean-v45-bound-struck-text-candidate','clean-v46-article-quotations-candidate'} and (
                             metadata['unresolved_struck_spans'] or metadata['struck_scope_review_required']):
                         counts['unresolved_struck_documents']+=1;continue
-                    if config['clean_version']=='clean-v46-article-quotations-candidate' and (
-                            metadata.get('quotation_scope_review_required') or metadata.get('unresolved_terminal_article_credits')):
-                        counts['article_quotation_scope_review_required']+=1;continue
+                    if config['clean_version']=='clean-v46-article-quotations-candidate':
+                        if metadata.get('quotation_scope_review_required'):
+                            # Цитата и соседняя подпись не дают раннего отказа.
+                            # Полный контекст остаётся в содержательной проверке.
+                            counts['article_quotation_layout_notes']+=1
+                        if metadata.get('unresolved_terminal_article_credits'):
+                            counts['article_credit_recovery_unresolved']+=1;continue
                     author_roles=None
                     if author_role_policy is not None:
                         author_roles=author_role_review(payload,record['url'],metadata=metadata,extracted_raw=clean.raw)
