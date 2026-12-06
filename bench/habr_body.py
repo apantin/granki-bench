@@ -55,7 +55,9 @@ def repair(main,host):
         if (link and link.hostname in {'twitter.com','www.twitter.com','x.com','www.x.com'}
                 and re.fullmatch(r'/[A-Za-z0-9_]+/status/[0-9]+/?',link.path)
                 and paragraphs[0].text_content().strip() and (paragraphs[0].tail or '').strip()):
-            node.drop_tree();counts['removed_embedded_tweets']+=1
+            from .quotation_policy import retaining_quotations
+            if not retaining_quotations():
+                node.drop_tree();counts['removed_embedded_tweets']+=1
     for node in main.xpath('.//code[not(ancestor::pre)]'):
         before,after=node.getprevious(),node.getnext()
         if (node.getparent() is main and before is not None and after is not None
