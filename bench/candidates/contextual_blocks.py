@@ -1,5 +1,6 @@
 """Явные контекстные роли врезок; оформление само по себе не основание удаления."""
 import re
+from ..quotation_policy import retaining_quotations
 from urllib.parse import parse_qs, urljoin, urlsplit
 
 from lxml import html
@@ -178,14 +179,14 @@ def extract(content: bytes | str, url: str = ''):
             bold = formatted_box(node, main)
             if bold is None:
                 continue
-            if external_definition(node, bold, url):
+            if not retaining_quotations() and external_definition(node, bold, url):
                 node.drop_tree(); counts['removed_contextual_definitions'] += 1
             elif first_party_promo(node, bold, url):
                 node.drop_tree(); counts['removed_contextual_promos'] += 1
     elif host == 'journal.tinkoff.ru' and has(main, 'article-body'):
         primary = bound_primary_author(main, metadata.get('author'))
         for node in list(main):
-            if primary and quoted_speaker(node, main, metadata.get('author')):
+            if not retaining_quotations() and primary and quoted_speaker(node, main, metadata.get('author')):
                 node.drop_tree(); counts['removed_named_speaker_boxes'] += 1
             elif (listing := recommendation_links(node, main, url)) is not None:
                 listing.drop_tree(); node.drop_tree(); counts['removed_tracked_recommendations'] += 1

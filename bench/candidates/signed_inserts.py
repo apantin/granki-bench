@@ -1,5 +1,6 @@
 """Подписанные CMS-врезки и отдельные предложения услуг; прежняя v31 неизменна."""
 import re
+from ..quotation_policy import retaining_quotations
 from urllib.parse import urlsplit
 
 from lxml import html
@@ -108,6 +109,19 @@ def extract(content: bytes | str, url: str = ''):
     primary = native_author(main)
     primary_bound = bool(primary and signature(primary) == signature(metadata.get('author')))
     nodes = main.xpath('.//*[contains(concat(" ",normalize-space(@class)," ")," speccomment ")]')
+    if retaining_quotations():
+        counts['preserved_article_guest_insertions'] = len(nodes)
+        counts['restored_guest_attributions'] = 0
+        for node in nodes:
+            name, position = node.get('data-name'), node.get('data-pos')
+            if signature(name) and simple_comment(node, main):
+                # Подпись опубликована в CMS-атрибутах той же реплики;
+                # она не назначается основной подписью всей статьи.
+                credit = html.Element('p')
+                credit.text = name.strip() + (', ' + position.strip() if position and position.strip() else '')
+                node.insert(0, credit)
+                counts['restored_guest_attributions'] += 1
+        nodes = []
     for node in nodes:
         name = node.get('data-name')
         if not primary_bound or not signature(name) or not simple_comment(node, main):
@@ -130,7 +144,7 @@ def extract(content: bytes | str, url: str = ''):
                     drop_insertion(paragraph)
                     counts['removed_service_invitations'] += 1
     removed = sum(value for key, value in counts.items() if key.startswith('removed_'))
-    if not removed:
+    if not removed and not counts.get('restored_guest_attributions'):
         return before, metadata | counts | dict(clean_version=VERSION)
     clean, after = previous(html.tostring(tree, encoding='unicode'), url)
     after.update({k: metadata[k] for k in ['author', 'author_method', 'title', 'date'] if k in metadata})

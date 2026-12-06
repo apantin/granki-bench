@@ -6,6 +6,7 @@ from lxml import html
 from .publication_cleanup import extract as previous
 from ..html_structure import SKIP, choose_main, choose_editorial_main, decode
 from ..publication_body import bind, has
+from ..quotation_policy import retained_role
 
 VERSION = 'clean-v20-technical-markup-candidate'
 
@@ -17,7 +18,7 @@ def visible(node, main, *, code=False):
     for parent in node.iterancestors():
         if parent is main:
             return True
-        if parent.tag in excluded:
+        if parent.tag in excluded and not retained_role(parent):
             return False
     return False
 

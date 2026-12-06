@@ -5,6 +5,7 @@
 from __future__ import annotations
 import re
 from urllib.parse import urlsplit
+from .quotation_policy import retaining_quotations, retained_role, quote_figure
 from .cleaning import HTML_STRUCTURE_VERSION,HTML_EDITORIAL_VERSION,HTML_CONTENT_VERSION,HTML_ROLES_VERSION,HTML_PRE_TABLE_VERSION,HTML_CALLOUT_VERSION,HTML_CODE_TABLE_VERSION,HTML_BODY_VERSION,HTML_PUBLISHER_VERSION,HTML_KONTUR_VERSION,HTML_NETOLOGY_VERSION,HTML_LIVEINTERNET_VERSION,HTML_SEMANTIC_BLOCKS_VERSION,HTML_PUBLICATION_BODY_VERSION,CleanText,_html_article,extracted_text
 
 
@@ -71,7 +72,7 @@ def render(node,depth=0,*,preserve_tables=False,preserve_list_blocks=False,prese
             if result is not None:return '\n\n'+result[0]+'\n\n'
         grid=table_grid(node)
         return '\n\n'+grid+'\n\n' if grid is not None else ''
-    if not isinstance(tag,str) or tag in SKIP:return ''
+    if not isinstance(tag,str) or tag in SKIP and not retained_role(node):return ''
     if tag=='pre':return '\n\n[КОД]\n\n'
     if tag=='br':return '\n'
     if tag=='hr':return '\n\n'
@@ -92,7 +93,7 @@ def render(node,depth=0,*,preserve_tables=False,preserve_list_blocks=False,prese
             content='\n'.join(lines[:1]+continuation)
         return '  '*max(0,depth-1)+'- '+content+'\n'
     if tag in {'ul','ol'}:return '\n\n'+content.strip('\n')+'\n\n'
-    if tag in BLOCK:return '\n\n'+content.strip()+'\n\n'
+    if tag in BLOCK or retained_role(node):return '\n\n'+content.strip()+'\n\n'
     return content
 
 
@@ -103,7 +104,7 @@ def code_count(node,*,preserve_code_tables=False,preserve_group_headers=False):
         from .code_tables import code_grid
         result=code_grid(node,allow_group_headers=preserve_group_headers)
         if result is not None:return result[1]
-    if not isinstance(node.tag,str) or node.tag in SKIP:return 0
+    if not isinstance(node.tag,str) or node.tag in SKIP and not retained_role(node):return 0
     if node.tag=='pre':return 1
     return sum(code_count(child,preserve_code_tables=preserve_code_tables,preserve_group_headers=preserve_group_headers) for child in node)
 
@@ -114,6 +115,16 @@ def attributed_quote(node):
 
 
 def restore_editorial_blocks(main,host):
+    if retaining_quotations():
+        # Нативные blockquote/атрибуция остаются различимыми для остальных
+        # правил; новый renderer умеет сохранять их без превращения в div.
+        count=len(main.xpath('.//blockquote'))
+        mixed=sum(bool(n.xpath('.//blockquote')) and not quote_figure(n)
+                  for n in main.xpath('.//figure')
+                  if not any(a.tag in {'aside','nav','footer','pre','code'} for a in n.iterancestors()))
+        return dict(preserved_editorial_callouts=0,preserved_unattributed_quotes=0,
+                    quote_review_blocks=count,unresolved_mixed_figures=mixed,
+                    preserved_article_quote_blocks=count)
     callouts=0;quotes=0;unresolved=0
     for node in main.xpath('.//blockquote'):
         parents=[]
@@ -218,11 +229,11 @@ def drop_editorial_widgets(main,host):
                 target=urlsplit(links[0].get('href',''))
                 if label in {'Узнать подробности','Зарегистрироваться'} and value in {label,label+'.'} and target.scheme in {'http','https'} and target.hostname:node.drop_tree()
         for node in main.xpath('.//div[contains(concat(" ",normalize-space(@class)," ")," testimonial ")]'):
-            if any(cite.text_content().strip() for cite in node.xpath('.//cite')):node.drop_tree()
+            if not retaining_quotations() and any(cite.text_content().strip() for cite in node.xpath('.//cite')):node.drop_tree()
         for node in main.xpath('.//blockquote'):
             links=node.xpath('.//a[@href]')
             label=' '.join(''.join(node.xpath('.//text()[not(ancestor::a)]')).split()).casefold()
-            if label in {'еще по теме:','ещё по теме:'} and links and all(
+            if (not retaining_quotations() or not attributed_quote(node)) and label in {'еще по теме:','ещё по теме:'} and links and all(
                     (urlsplit(a.get('href','')).hostname or host).removeprefix('www.')==host
                     and re.match(r'^/(?:\d{4}/\d{2}/\d{2}/|reports/[^/]+)',urlsplit(a.get('href','')).path) for a in links):node.drop_tree()
     if host=='journal.tinkoff.ru':

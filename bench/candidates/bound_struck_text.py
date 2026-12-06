@@ -9,6 +9,7 @@ from .struck_text import EXCLUDED, INLINE
 from .text_tables import safe
 from ..html_structure import attributed_quote, choose_editorial_main, choose_main, decode
 from ..publication_body import bind
+from ..quotation_policy import retaining_quotations, retained_role
 
 VERSION = 'clean-v45-bound-struck-text-candidate'
 COUNTERS = ('preserved_struck_spans', 'unresolved_struck_spans', 'struck_scope_review_required')
@@ -41,11 +42,12 @@ def from_v44(content, url, before, metadata):
     for node in main.xpath('.//s|.//strike|.//del'):
         chain = [node, *node.iterancestors()]
         scope = chain[:chain.index(main) + 1]
-        if (any(n.tag in EXCLUDED for n in scope)
-                or any(n.tag == 'blockquote' and attributed_quote(n) for n in scope)):
+        if (any(n.tag in EXCLUDED and not retained_role(n) for n in scope)
+                or not retaining_quotations() and any(n.tag == 'blockquote' and attributed_quote(n) for n in scope)):
             continue
         descendants = list(node.iterdescendants())
-        if (any(not safe(n) or n.get('style') or n.get('hidden') is not None
+        if (any((not safe(n) and not (retained_role(n) and not any(k.lower().startswith('on') for k in n.attrib)))
+                or n.get('style') or n.get('hidden') is not None
                 or n.get('aria-hidden') == 'true' for n in scope + descendants)
                 or any(n.tag not in INLINE for n in descendants)
                 or any(n.tag in {'s', 'strike', 'del'} for n in scope[1:])

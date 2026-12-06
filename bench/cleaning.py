@@ -237,6 +237,17 @@ def _html_article(content: bytes | str, url: str, *, flatten_inline: bool,
             author=match.group(1).strip()
             author_method='rsdn-author-header'
     count = 0
+    from .quotation_policy import retaining_quotations, quote_figure
+    if retaining_quotations():
+        # Общий fallback также сохраняет цитатные блоки. Прочие figure,
+        # подписи иллюстраций и UI обрабатываются прежними правилами.
+        for node in tree.xpath('//figure'):
+            if quote_figure(node):
+                for caption in node.xpath('./figcaption'):
+                    caption.tag = 'p'
+                node.tag = 'div'
+        for node in tree.xpath('//blockquote'):
+            node.tag = 'div'
     if preserve_extracted:
         # Сначала убираем чужие блоки, затем считаем только оставшийся код.
         for node in tree.xpath('//blockquote|//script|//style|//nav|//footer|//figcaption|//figure'):
