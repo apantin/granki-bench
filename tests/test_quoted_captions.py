@@ -111,11 +111,14 @@ class QuotedCaptionsTest(unittest.TestCase):
     def test_real_builder_uses_new_version_and_existing_completeness_policy(self):
         selected, summary, raw, _, _ = build_tests.CleanVersionBuildTest().run_build(
             VERSION, host='habr.com', source=page('<figcaption>«Краткая реплика»</figcaption>'),
-            config_extra=dict(completeness_policy='explicit-source-cut-v1'))
+            config_extra=dict(completeness_policy='explicit-source-cut-v1',
+                              residual_role_policy='article-residual-roles-v5'))
         self.assertEqual(len(selected), 1)
         self.assertIn('Краткая реплика', raw[0])
         self.assertEqual(selected[0]['clean_version'], VERSION)
         self.assertEqual(selected[0]['extraction_metadata']['preserved_quotation_captions'], 1)
+        self.assertEqual(summary['residual_role_policy'], 'article-residual-roles-v5')
+        self.assertEqual(selected[0]['residual_role_review']['status'], 'no-explicit-residue')
 
     def test_real_builder_stops_on_failed_insertion_guard(self):
         with patch('bench.candidates.quoted_captions.only_removed_labels', return_value=False):

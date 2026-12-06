@@ -71,6 +71,7 @@ class NormGuardTest(unittest.TestCase):
         self.assertEqual(check('explicit-residual-roles-v1'), [])
         self.assertEqual(check('explicit-residual-roles-v2'), [])
         self.assertEqual(check('explicit-residual-roles-v3'), [])
+        self.assertEqual(check('article-residual-roles-v5'), [])
         for value in [None, True, 'future', [], {}, {'exclude': ['one-document']}]:
             self.assertTrue(check(value))
 
