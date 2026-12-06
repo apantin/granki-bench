@@ -7,11 +7,39 @@ from bench.candidates import keyboard_chords, code_boundaries
 from bench.residual_roles import POLICY
 from bench.residual_roles_v2 import POLICY as POLICY_V2
 from bench.residual_roles_v3 import POLICY as POLICY_V3
+from bench.residual_roles_v4 import POLICY as POLICY_V4
 import test_cc_clean_version as legacy
 from test_publication_body import xakep
 
 
 class ResidualRolesBuildTest(unittest.TestCase):
+    def test_v4_credited_news_is_held_before_quota(self):
+        source = xakep('<p>Авторское техническое объяснение.</p>'
+                       '<p>Тестоград, 8 мая, 2020 /Инфолента ExampleWire/ -- Событие произошло.</p>')
+        helper = legacy.CleanVersionBuildTest()
+        old, _, _, _, _ = helper.run_build(
+            code_boundaries.VERSION, source=source, config_extra={'residual_role_policy': POLICY_V3})
+        self.assertEqual(len(old), 1)
+        with patch.object(legacy.build, 'quota', wraps=legacy.build.quota) as selected:
+            docs, summary, _, _, _ = helper.run_build(
+                code_boundaries.VERSION, source=source, config_extra={'residual_role_policy': POLICY_V4})
+        self.assertEqual(docs, [])
+        self.assertEqual(selected.call_args.args[0], [])
+        self.assertEqual(summary['residual_role:credited-news-dateline'], 1)
+        self.assertEqual(summary['residual_role_policy'], POLICY_V4)
+
+    def test_v4_plain_control_has_identical_source_and_cleaning(self):
+        helper = legacy.CleanVersionBuildTest()
+        source = xakep('<p>Собственная техническая проза.</p>')
+        old, _, old_raw, old_norm, _ = helper.run_build(
+            code_boundaries.VERSION, source=source, config_extra={'residual_role_policy': POLICY_V3})
+        new, _, new_raw, new_norm, _ = helper.run_build(
+            code_boundaries.VERSION, source=source, config_extra={'residual_role_policy': POLICY_V4})
+        self.assertEqual((old_raw, old_norm), (new_raw, new_norm))
+        self.assertEqual(len(new), 1)
+        for key in ('sha256', 'raw_sha256', 'warc_sha256', 'author'):
+            self.assertEqual(new[0][key], old[0][key])
+
     def test_v3_internal_speech_credit_is_filtered_before_quota(self):
         source = xakep('<p>Авторское техническое объяснение.</p>'
                        '<p>«Сохраните копию, — сказал Иван Петров. — Проверьте результат».</p>')

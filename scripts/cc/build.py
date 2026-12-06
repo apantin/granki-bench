@@ -131,7 +131,10 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
         from bench.residual_roles import POLICY as ROLE_POLICY,review as residual_role_review
         from bench.residual_roles_v2 import POLICY as ROLE_POLICY_V2,review as residual_role_review_v2
         from bench.residual_roles_v3 import POLICY as ROLE_POLICY_V3,review as residual_role_review_v3
-        if residual_role_policy==ROLE_POLICY_V3:
+        from bench.residual_roles_v4 import POLICY as ROLE_POLICY_V4,review as residual_role_review_v4
+        if residual_role_policy==ROLE_POLICY_V4:
+            residual_role_review=residual_role_review_v4
+        elif residual_role_policy==ROLE_POLICY_V3:
             residual_role_review=residual_role_review_v3
         elif residual_role_policy==ROLE_POLICY_V2:
             residual_role_review=residual_role_review_v2
