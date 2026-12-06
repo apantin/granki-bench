@@ -36,6 +36,7 @@ class NormGuardTest(unittest.TestCase):
         self.assertEqual(check(valid | {'clean_version': 'clean-v43-blog-residue-candidate'}), [])
         self.assertEqual(check(valid | {'clean_version': 'clean-v47-quoted-captions-candidate'}), [])
         self.assertEqual(check(valid | {'clean_version': 'clean-v48-article-captions-candidate'}), [])
+        self.assertEqual(check(valid | {'clean_version': 'clean-v49-caption-credits-candidate'}), [])
         for value in [valid | {'completeness_policy': None}, valid | {'completeness_policy': 'future'},
                       valid | {'clean_version': []}, valid | {'clean_version': {}},
                       valid | {'clean_version': 'clean-v3'}, valid | {'clean_version': 'clean-v30-unknown-candidate'},
