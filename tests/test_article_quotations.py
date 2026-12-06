@@ -126,12 +126,20 @@ class ArticleQuotationsTest(unittest.TestCase):
         self.assertEqual(selected[0]['clean_version'], VERSION)
         self.assertEqual(summary['residual_role_policy'], 'article-residual-roles-v4')
 
-    def test_real_builder_does_not_admit_unresolved_mixed_quote_figure(self):
+    def test_real_builder_records_mixed_quote_layout_without_early_refusal(self):
         selected, summary, _, _, _ = build_tests.CleanVersionBuildTest().run_build(
             VERSION, host='habr.com', source=page('<figure><img src="photo.png">'
                 '<blockquote cite="https://example.test/a">Цитата.</blockquote><figcaption>Подпись</figcaption></figure>'))
+        self.assertEqual(len(selected), 1)
+        self.assertEqual(summary['article_quotation_layout_notes'], 1)
+        self.assertEqual(selected[0]['extraction_metadata']['quotation_scope_review_required'], 1)
+
+    def test_real_builder_still_stops_if_credit_cleanup_changes_unrelated_words(self):
+        with patch('bench.candidates.article_quotations.only_removed_labels',return_value=False):
+            selected, summary, _, _, _ = build_tests.CleanVersionBuildTest().run_build(
+                VERSION,host='zavtra.ru',source=zavtra('<p>Авторский вывод.</p><p>Фото: Анна Примерова</p>'))
         self.assertEqual(selected, [])
-        self.assertEqual(summary['article_quotation_scope_review_required'], 1)
+        self.assertEqual(summary['article_credit_recovery_unresolved'], 1)
 
 
 if __name__ == '__main__':
