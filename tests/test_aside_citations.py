@@ -81,6 +81,9 @@ class AsideCitationsTest(unittest.TestCase):
                      '<div class="promo">' + aside() + '</div>',
                      '<div class="subscription">' + aside() + '</div>',
                      '<div role="navigation">' + aside() + '</div>',
+                     aside(attributes='data-component-name="levels" '
+                           'data-component-data=\'{"levels":[{"type":"1-slot","flows":'
+                           '[{"type":"cards","items":[{"type":"promo-banner"}]}]}]}\''),
                      aside('Подпишитесь и читайте ст. 7 Закона'),
                      aside('Читайте также: ст. 8 НК РФ')]:
             with self.subTest(body=body):

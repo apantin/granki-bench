@@ -33,6 +33,7 @@ def visible(node, main):
     return (all(n.tag not in EXCLUDED and safe(n) and not n.get('style')
                 and n.get('hidden') is None and n.get('aria-hidden') != 'true'
                 and not SERVICE.intersection(n.get('class', '').split())
+                and not n.get('data-component-name')
                 and n.get('role') != 'navigation'
                 for n in chain)
             and all(n.tag in INLINE | {'sup', 'sub', 'br'} and safe(n)
