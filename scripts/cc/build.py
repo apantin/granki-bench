@@ -43,7 +43,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
     if config['clean_version']==VERSION:
         extractor=html_article
     else:
-        from bench.candidates import technical_markup,editorial_roles,keyboard_chords,blogspot_uniform,code_boundaries,formatted_code,command_reference,publisher_roles,author_credits,contextual_blocks,navigation,text_tables,signed_inserts,body_tails,service_residue,console_results,informative_blocks,mixed_blocks,rendered_data,comment_results,terminal_navigation,struck_text,diagnostic_outputs,blog_residue,bound_introductions,bound_struck_text,article_quotations,quoted_captions,article_captions,caption_credits,aside_citations,document_references,publisher_promotions,linked_caption_credits,caption_layouts
+        from bench.candidates import technical_markup,editorial_roles,keyboard_chords,blogspot_uniform,code_boundaries,formatted_code,command_reference,publisher_roles,author_credits,contextual_blocks,navigation,text_tables,signed_inserts,body_tails,service_residue,console_results,informative_blocks,mixed_blocks,rendered_data,comment_results,terminal_navigation,struck_text,diagnostic_outputs,blog_residue,bound_introductions,bound_struck_text,article_quotations,quoted_captions,article_captions,caption_credits,aside_citations,document_references,publisher_promotions,linked_caption_credits,caption_layouts,legacy_snob_captions
         if config['clean_version']==technical_markup.VERSION:
             extractor=technical_markup.extract
         elif config['clean_version']==editorial_roles.VERSION:
@@ -114,6 +114,8 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
             extractor=linked_caption_credits.extract
         elif config['clean_version']==caption_layouts.VERSION:
             extractor=caption_layouts.extract
+        elif config['clean_version']==legacy_snob_captions.VERSION:
+            extractor=legacy_snob_captions.extract
         else:
             raise ValueError('Неизвестная версия очистки в рецепте')
     provenance_policy=config.get('provenance_policy')
@@ -121,7 +123,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
     previous_provenance='primary-source-series-v8' if provenance_policy==LIVEJOURNAL_POLICY else provenance_policy
     completeness_policy=config.get('completeness_policy')
     if 'completeness_policy' in config:
-        if completeness_policy!='explicit-source-cut-v1' or config['clean_version'] not in ('clean-v20-technical-markup-candidate','clean-v21-editorial-roles-candidate','clean-v22-keyboard-chords-candidate','clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate','clean-v28-author-credits-candidate','clean-v29-contextual-blocks-candidate','clean-v30-navigation-candidate','clean-v31-text-tables-candidate','clean-v32-signed-inserts-candidate','clean-v33-body-tails-candidate','clean-v34-service-residue-candidate','clean-v35-console-results-candidate','clean-v36-informative-blocks-candidate','clean-v37-mixed-blocks-candidate','clean-v38-rendered-data-candidate','clean-v39-comment-results-candidate','clean-v40-terminal-navigation-candidate','clean-v41-struck-text-candidate','clean-v42-diagnostic-outputs-candidate','clean-v43-blog-residue-candidate','clean-v44-bound-introductions-candidate','clean-v45-bound-struck-text-candidate','clean-v46-article-quotations-candidate','clean-v47-quoted-captions-candidate','clean-v48-article-captions-candidate','clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate'):
+        if completeness_policy!='explicit-source-cut-v1' or config['clean_version'] not in ('clean-v20-technical-markup-candidate','clean-v21-editorial-roles-candidate','clean-v22-keyboard-chords-candidate','clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate','clean-v28-author-credits-candidate','clean-v29-contextual-blocks-candidate','clean-v30-navigation-candidate','clean-v31-text-tables-candidate','clean-v32-signed-inserts-candidate','clean-v33-body-tails-candidate','clean-v34-service-residue-candidate','clean-v35-console-results-candidate','clean-v36-informative-blocks-candidate','clean-v37-mixed-blocks-candidate','clean-v38-rendered-data-candidate','clean-v39-comment-results-candidate','clean-v40-terminal-navigation-candidate','clean-v41-struck-text-candidate','clean-v42-diagnostic-outputs-candidate','clean-v43-blog-residue-candidate','clean-v44-bound-introductions-candidate','clean-v45-bound-struck-text-candidate','clean-v46-article-quotations-candidate','clean-v47-quoted-captions-candidate','clean-v48-article-captions-candidate','clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate','clean-v55-legacy-snob-captions-candidate'):
             raise ValueError('Неизвестная политика полноты или несовместимая очистка')
     publication_policy=config.get('publication_policy')
     if 'publication_policy' in config:
@@ -265,54 +267,59 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
                         counts['publication_role:'+publication['status']]+=1
                         if publication['status']=='explicit-advertorial':continue
                     clean,metadata=extractor(payload,record['url'])
-                    if config['clean_version'] in {'clean-v45-bound-struck-text-candidate','clean-v46-article-quotations-candidate','clean-v47-quoted-captions-candidate','clean-v48-article-captions-candidate','clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate'} and (
+                    if config['clean_version'] in {'clean-v45-bound-struck-text-candidate','clean-v46-article-quotations-candidate','clean-v47-quoted-captions-candidate','clean-v48-article-captions-candidate','clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate','clean-v55-legacy-snob-captions-candidate'} and (
                             metadata['unresolved_struck_spans'] or metadata['struck_scope_review_required']):
                         counts['unresolved_struck_documents']+=1;continue
-                    if config['clean_version'] in {'clean-v46-article-quotations-candidate','clean-v47-quoted-captions-candidate','clean-v48-article-captions-candidate','clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate'}:
+                    if config['clean_version'] in {'clean-v46-article-quotations-candidate','clean-v47-quoted-captions-candidate','clean-v48-article-captions-candidate','clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate','clean-v55-legacy-snob-captions-candidate'}:
                         if metadata.get('quotation_scope_review_required'):
                             # Цитата и соседняя подпись не дают раннего отказа.
                             # Полный контекст остаётся в содержательной проверке.
                             counts['article_quotation_layout_notes']+=1
                         if metadata.get('unresolved_terminal_article_credits'):
                             counts['article_credit_recovery_unresolved']+=1;continue
-                    if config['clean_version'] in {'clean-v47-quoted-captions-candidate','clean-v48-article-captions-candidate','clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate'}:
+                    if config['clean_version'] in {'clean-v47-quoted-captions-candidate','clean-v48-article-captions-candidate','clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate','clean-v55-legacy-snob-captions-candidate'}:
                         if metadata.get('quotation_caption_layout_notes'):
                             counts['quotation_caption_layout_notes']+=1
                         if metadata.get('unresolved_quotation_caption_recovery'):
                             counts['quotation_caption_recovery_unresolved']+=1;continue
-                    if config['clean_version'] in {'clean-v48-article-captions-candidate','clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate'}:
+                    if config['clean_version'] in {'clean-v48-article-captions-candidate','clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate','clean-v55-legacy-snob-captions-candidate'}:
                         if metadata.get('article_caption_layout_notes'):
                             counts['article_caption_layout_notes']+=1
                         if metadata.get('unresolved_article_caption_recovery'):
                             counts['article_caption_recovery_unresolved']+=1;continue
-                    if config['clean_version'] in {'clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate'}:
+                    if config['clean_version'] in {'clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate','clean-v55-legacy-snob-captions-candidate'}:
                         if metadata.get('caption_credit_layout_notes'):
                             counts['caption_credit_layout_notes']+=1
                         if metadata.get('unresolved_caption_credit_cleanup'):
                             counts['caption_credit_cleanup_unresolved']+=1;continue
-                    if config['clean_version'] in {'clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate'}:
+                    if config['clean_version'] in {'clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate','clean-v55-legacy-snob-captions-candidate'}:
                         if metadata.get('aside_citation_layout_notes'):
                             counts['aside_citation_layout_notes']+=1
                         if metadata.get('unresolved_aside_citation_recovery'):
                             counts['aside_citation_recovery_unresolved']+=1;continue
-                    if config['clean_version'] in {'clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate'}:
+                    if config['clean_version'] in {'clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate','clean-v55-legacy-snob-captions-candidate'}:
                         if metadata.get('document_reference_layout_notes'):
                             counts['document_reference_layout_notes']+=1
                         if metadata.get('unresolved_document_reference_recovery'):
                             counts['document_reference_recovery_unresolved']+=1;continue
-                    if config['clean_version'] in {'clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate'}:
+                    if config['clean_version'] in {'clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate','clean-v55-legacy-snob-captions-candidate'}:
                         if metadata.get('unresolved_publisher_promotion_cleanup'):
                             counts['publisher_promotion_cleanup_unresolved']+=1;continue
-                    if config['clean_version'] in {'clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate'}:
+                    if config['clean_version'] in {'clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate','clean-v55-legacy-snob-captions-candidate'}:
                         if metadata.get('linked_caption_credit_layout_notes'):
                             counts['linked_caption_credit_layout_notes']+=1
                         if metadata.get('unresolved_linked_caption_credit_cleanup'):
                             counts['linked_caption_credit_cleanup_unresolved']+=1;continue
-                    if config['clean_version']=='clean-v54-caption-layouts-candidate':
+                    if config['clean_version'] in {'clean-v54-caption-layouts-candidate','clean-v55-legacy-snob-captions-candidate'}:
                         if metadata.get('caption_layout_notes'):
                             counts['caption_layout_notes']+=1
                         if metadata.get('unresolved_caption_layout_recovery'):
                             counts['caption_layout_recovery_unresolved']+=1;continue
+                    if config['clean_version']=='clean-v55-legacy-snob-captions-candidate':
+                        if metadata.get('legacy_snob_caption_layout_notes'):
+                            counts['legacy_snob_caption_layout_notes']+=1
+                        if metadata.get('unresolved_legacy_snob_caption_recovery'):
+                            counts['legacy_snob_caption_recovery_unresolved']+=1;continue
                     author_roles=None
                     if author_role_policy is not None:
                         author_roles=author_role_review(payload,record['url'],metadata=metadata,extracted_raw=clean.raw)
@@ -341,7 +348,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
                             counts['residual_role:'+role]+=1
                         if residual['status'] in {'explicit-residue','review-required'}:continue
                     author=author_identity(record['url'],metadata)
-                    if config['clean_version'] in {'clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate','clean-v28-author-credits-candidate','clean-v29-contextual-blocks-candidate','clean-v30-navigation-candidate','clean-v31-text-tables-candidate','clean-v32-signed-inserts-candidate','clean-v33-body-tails-candidate','clean-v34-service-residue-candidate','clean-v35-console-results-candidate','clean-v36-informative-blocks-candidate','clean-v37-mixed-blocks-candidate','clean-v38-rendered-data-candidate','clean-v39-comment-results-candidate','clean-v40-terminal-navigation-candidate','clean-v41-struck-text-candidate','clean-v42-diagnostic-outputs-candidate','clean-v43-blog-residue-candidate','clean-v44-bound-introductions-candidate','clean-v45-bound-struck-text-candidate','clean-v46-article-quotations-candidate','clean-v47-quoted-captions-candidate','clean-v48-article-captions-candidate','clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate'} and (urlsplit(record['url']).hostname or '').endswith('.blogspot.com') and metadata['unresolved_blogspot_posts']:
+                    if config['clean_version'] in {'clean-v23-blogspot-uniform-candidate','clean-v24-code-boundaries-candidate','clean-v25-formatted-code-candidate','clean-v26-command-reference-candidate','clean-v27-publisher-roles-candidate','clean-v28-author-credits-candidate','clean-v29-contextual-blocks-candidate','clean-v30-navigation-candidate','clean-v31-text-tables-candidate','clean-v32-signed-inserts-candidate','clean-v33-body-tails-candidate','clean-v34-service-residue-candidate','clean-v35-console-results-candidate','clean-v36-informative-blocks-candidate','clean-v37-mixed-blocks-candidate','clean-v38-rendered-data-candidate','clean-v39-comment-results-candidate','clean-v40-terminal-navigation-candidate','clean-v41-struck-text-candidate','clean-v42-diagnostic-outputs-candidate','clean-v43-blog-residue-candidate','clean-v44-bound-introductions-candidate','clean-v45-bound-struck-text-candidate','clean-v46-article-quotations-candidate','clean-v47-quoted-captions-candidate','clean-v48-article-captions-candidate','clean-v49-caption-credits-candidate','clean-v50-aside-citations-candidate','clean-v51-document-references-candidate','clean-v52-publisher-promotions-candidate','clean-v53-linked-caption-credits-candidate','clean-v54-caption-layouts-candidate','clean-v55-legacy-snob-captions-candidate'} and (urlsplit(record['url']).hostname or '').endswith('.blogspot.com') and metadata['unresolved_blogspot_posts']:
                         counts['blogspot_unbound_primary_post']+=1;continue
                     members=None;profile_keys=[];member_method=None
                     if provenance and provenance['author_status']!='not-applicable':
