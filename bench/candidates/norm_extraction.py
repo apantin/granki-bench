@@ -97,7 +97,7 @@ def trim_shortcode(main):
     return None
 
 
-def recover(content, url, before, metadata):
+def _recover_service(content, url, before, metadata):
     if metadata.get('clean_version') != PARENT:
         raise ValueError('Ремонт извлечения требует результата v57')
     counts = dict(clean_version=VERSION, decoded_primary_html_leads=0,
@@ -161,6 +161,17 @@ def recover(content, url, before, metadata):
             deduplicated_decoded_leads=0, removed_terminal_author_shortcodes=0,
             unresolved_norm_extraction=1)
     return after, fresh | counts
+
+
+def _extract_service(content: bytes | str, url: str = ''):
+    return _recover_service(content, url, *previous(content, url))
+
+
+def recover(content, url, before, metadata):
+    """Полный v58 из проверенного v57; привязку кэша к исходнику проверяет вызывающий."""
+    from .native_caption_repairs import recover as repair_captions
+    return repair_captions(content, url, *_recover_service(content, url, before, metadata),
+                           extractor=_extract_service)
 
 
 def extract(content: bytes | str, url: str = ''):
