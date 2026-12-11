@@ -139,7 +139,11 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
         from bench.primary_text_type import POLICY as TEXT_POLICY,review as primary_text_review
         from bench.primary_text_type_v2 import POLICY as TEXT_POLICY_V2, review as primary_text_review_v2, REJECT_STATUSES
         primary_text_reject_statuses={'explicit-translation-credit','explicit-webinar-outline'}
-        if primary_text_policy==TEXT_POLICY_V2:
+        from bench.primary_text_type_v3 import POLICY as TEXT_POLICY_V3, review as primary_text_review_v3, REJECT_STATUSES as V3_REJECT_STATUSES
+        if primary_text_policy==TEXT_POLICY_V3:
+            primary_text_review=primary_text_review_v3
+            primary_text_reject_statuses=V3_REJECT_STATUSES
+        elif primary_text_policy==TEXT_POLICY_V2:
             primary_text_review=primary_text_review_v2
             primary_text_reject_statuses=REJECT_STATUSES
         elif primary_text_policy!=TEXT_POLICY:

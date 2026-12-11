@@ -10,6 +10,21 @@ from test_publication_body import xakep
 
 
 class PrimaryTextBuildTest(unittest.TestCase):
+    def test_v3_primary_questions_are_rejected_before_cleaning_and_quotas(self):
+        from bench.primary_text_type_v3 import POLICY as V3
+        from test_primary_text_type_v3 import page, question
+        head='<div class="bdaia-post-style7-head"><header class="bdaia-post-header"><h1 class="post-title entry-title">FAQ #12. Вопросы о системе</h1></header></div>'
+        for host,source,status in [
+            ('journal.tinkoff.ru',page(question()),'explicit-primary-reader-question'),
+            ('xakep.ru',xakep('<p>Вопрос и ответ.</p>',head),'explicit-primary-faq'),
+        ]:
+            with self.subTest(host=host),patch.object(keyboard_chords,'extract',side_effect=AssertionError('excluded question cleaned')):
+                docs,summary,_,_,_=legacy.CleanVersionBuildTest().run_build(
+                    keyboard_chords.VERSION,host=host,source=source,config_extra={'primary_text_policy':V3})
+            self.assertEqual(docs,[])
+            self.assertEqual(summary['primary_text_type:'+status],1)
+            self.assertEqual(summary['primary_text_policy'],V3)
+
     def test_v2_blogspot_types_are_rejected_before_cleaner_and_quotas(self):
         from bench.primary_text_type_v2 import POLICY as V2
         from test_primary_text_type_v2 import page, RULES, CHALLENGE
