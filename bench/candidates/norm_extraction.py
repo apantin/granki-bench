@@ -178,11 +178,22 @@ def _extract_captions(content: bytes | str, url: str = ''):
     return _recover_captions(content, url, *previous(content, url))
 
 
-def recover(content, url, before, metadata):
-    """Полный v58 из удостоверенного v57; преобразованный DOM проверяется заново."""
+def _recover_context(content, url, before, metadata):
+    """Контекст v58 из удостоверенного v57; преобразованный DOM проверяется заново."""
     from .native_context_repairs import recover as repair_context
     return repair_context(content, url, *_recover_captions(content, url, before, metadata),
                           extractor=_extract_captions)
+
+
+def _extract_context(content: bytes | str, url: str = ''):
+    return _recover_context(content, url, *previous(content, url))
+
+
+def recover(content, url, before, metadata):
+    """Полный v58 из удостоверенного v57; преобразованный DOM проверяется заново."""
+    from .native_service_repairs import recover as repair_services
+    return repair_services(content, url, *_recover_context(content, url, before, metadata),
+                           extractor=_extract_context)
 
 
 def extract(content: bytes | str, url: str = ''):
