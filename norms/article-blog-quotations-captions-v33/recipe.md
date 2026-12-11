@@ -17,7 +17,7 @@
 Запуск из корня открытого репозитория:
 
 ```sh
-python scripts/cc/build.py --recipe-dir norms/article-blog-quotations-captions-v33 --work-dir /tmp/article-blog-quotations-captions-v33 --output-groups /tmp/article-blog-quotations-captions-v33-groups.csv --max-seconds 1800
+python scripts/cc/build.py --recipe-dir norms/article-blog-quotations-captions-v33 --work-dir /tmp/article-blog-quotations-captions-v33 --output-groups /tmp/article-blog-quotations-captions-v33-groups.csv --max-seconds 5400
 ```
 
 Цель — 1500 материалов, по 375 на четыре поджанра, максимум 150 на домен
@@ -30,3 +30,9 @@ python scripts/cc/build.py --recipe-dir norms/article-blog-quotations-captions-v
 совпадение состава, порядка, raw/norm/WARC и непутевых метаданных,
 проверка квот и отдельная содержательная приёмка изменённых версий.
 На момент создания рецепта сборки ещё не завершены и группы не опубликованы.
+
+Предел 5400 секунд выбран после полного контрольного прогона того же
+кода: около 2765 секунд для 10485 архивных записей и цели 1500.
+Прежний предел 1800 секунд дал неполный результат (1053 текста);
+`complete=false` не считается успешной сборкой даже при коде выхода 0.
+Это предел времени операции, правила и квоты отбора не меняются.
