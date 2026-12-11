@@ -27,6 +27,7 @@ class NormGuardTest(unittest.TestCase):
         check = lambda v: guard.norm_problems('norms/article-blog/config.json', json.dumps(v).encode())
         self.assertEqual(check(value), [])
         self.assertEqual(check(value | {'clean_version': 'clean-v57-caption-tables-candidate'}), [])
+        self.assertEqual(check(value | {'clean_version': 'clean-v59-native-body-repairs-candidate'}), [])
         self.assertTrue(check(value | {'clean_version': 'clean-v59-unknown'}))
         self.assertTrue(check(value | {'residual_role_policy': 'article-residual-roles-v9-unknown'}))
         self.assertTrue(check(value | {'exclude_urls': ['https://example.test/article']}))
