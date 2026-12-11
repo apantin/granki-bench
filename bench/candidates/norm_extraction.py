@@ -15,6 +15,16 @@ from ..html_structure import decode, render
 from ..publication_body import bind
 
 VERSION = 'clean-v58-norm-extraction-candidate'
+RECOVERY_FLAGS = ('unresolved_norm_extraction', 'unresolved_native_caption_repairs',
+                  'unresolved_native_context_repairs', 'unresolved_native_service_repairs')
+REPAIR_COUNTERS = ('decoded_primary_html_leads', 'deduplicated_decoded_leads',
+                   'removed_terminal_author_shortcodes', 'separated_native_caption_credits',
+                   'restored_native_image_captions', 'restored_native_image_links',
+                   'restored_native_speaker_attributions', 'restored_mixed_illustration_captions',
+                   'removed_native_feedback_lines', 'removed_native_course_cards',
+                   'removed_native_photo_credits', 'removed_native_comment_actions',
+                   'removed_native_bookmark_actions', 'trimmed_native_course_promotions',
+                   'removed_native_sponsor_panels', 'removed_native_editorial_calls')
 SHORTCODE = re.compile(r'''\[authors\s+(?:template|tempalte)\s*=\s*(["'])[A-Za-z0-9_-]+\1\s*\]''')
 INLINE = {'span', 'strong', 'b', 'em', 'i', 'u', 'a', 'br'}
 EXCLUDED = {'blockquote', 'q', 'cite', 'pre', 'code', 'table', 'figure',
