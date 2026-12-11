@@ -167,11 +167,22 @@ def _extract_service(content: bytes | str, url: str = ''):
     return _recover_service(content, url, *previous(content, url))
 
 
-def recover(content, url, before, metadata):
-    """Полный v58 из проверенного v57; привязку кэша к исходнику проверяет вызывающий."""
+def _recover_captions(content, url, before, metadata):
+    """Подписи v58 из проверенного v57; привязку кэша к исходнику проверяет вызывающий."""
     from .native_caption_repairs import recover as repair_captions
     return repair_captions(content, url, *_recover_service(content, url, before, metadata),
                            extractor=_extract_service)
+
+
+def _extract_captions(content: bytes | str, url: str = ''):
+    return _recover_captions(content, url, *previous(content, url))
+
+
+def recover(content, url, before, metadata):
+    """Полный v58 из удостоверенного v57; преобразованный DOM проверяется заново."""
+    from .native_context_repairs import recover as repair_context
+    return repair_context(content, url, *_recover_captions(content, url, before, metadata),
+                          extractor=_extract_captions)
 
 
 def extract(content: bytes | str, url: str = ''):
