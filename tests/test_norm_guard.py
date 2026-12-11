@@ -18,6 +18,8 @@ class NormGuardTest(unittest.TestCase):
         self.assertEqual(check(value), [])
         self.assertEqual(check(value | dict(clean_version='clean-v63-caption-entities-candidate',
                                            residual_role_policy='article-residual-roles-v11')), [])
+        self.assertEqual(check(value | dict(clean_version='clean-v64-terminal-feedback-candidate',
+                                           residual_role_policy='article-residual-roles-v11')), [])
         for cleaner in ['clean-v60-reviewed-body-repairs-candidate', 'clean-v61-body-completion-candidate']:
             self.assertEqual(check(value | dict(clean_version=cleaner,
                                                residual_role_policy='article-residual-roles-v9')), [])
