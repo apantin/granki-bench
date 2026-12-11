@@ -101,6 +101,7 @@ class NormGuardTest(unittest.TestCase):
         self.assertEqual(check('explicit-primary-text-v1'), [])
         self.assertEqual(check('explicit-primary-text-v2'), [])
         self.assertEqual(check('explicit-primary-text-v3'), [])
+        self.assertEqual(check('explicit-primary-text-v4'), [])
         for value in [None, True, 'future', [], {}, {'exclude': ['one-document']}]:
             self.assertTrue(check(value))
 
