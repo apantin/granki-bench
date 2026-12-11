@@ -8,6 +8,22 @@ spec.loader.exec_module(guard)
 
 
 class NormGuardTest(unittest.TestCase):
+    def test_v62_recipe_supports_declared_policies_and_rejects_unknown_versions_and_masks(self):
+        import json
+        value = dict(clean_version='clean-v62-fotorama-captions-candidate',
+                     completeness_policy='explicit-source-cut-v1',
+                     primary_text_policy='explicit-primary-text-v3',
+                     residual_role_policy='article-residual-roles-v10')
+        check = lambda v: guard.norm_problems('norms/article-blog/config.json', json.dumps(v).encode())
+        self.assertEqual(check(value), [])
+        for cleaner in ['clean-v60-reviewed-body-repairs-candidate', 'clean-v61-body-completion-candidate']:
+            self.assertEqual(check(value | dict(clean_version=cleaner,
+                                               residual_role_policy='article-residual-roles-v9')), [])
+        for invalid in [dict(clean_version='clean-v63-fotorama-captions-candidate'),
+                        dict(residual_role_policy='article-residual-roles-v11'),
+                        dict(exclude_ids=['one-document']), dict(exclude_urls=['https://example.test/one'])]:
+            self.assertTrue(check(value | invalid))
+
     def test_language_policy_requires_named_policy_and_pinned_model(self):
         import json
         def check(value):
