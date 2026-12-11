@@ -8,7 +8,7 @@ spec.loader.exec_module(guard)
 
 
 class NormGuardTest(unittest.TestCase):
-    def test_v62_recipe_supports_declared_policies_and_rejects_unknown_versions_and_masks(self):
+    def test_v62_v63_recipes_support_declared_policies_and_reject_unknown_versions_and_masks(self):
         import json
         value = dict(clean_version='clean-v62-fotorama-captions-candidate',
                      completeness_policy='explicit-source-cut-v1',
@@ -16,11 +16,14 @@ class NormGuardTest(unittest.TestCase):
                      residual_role_policy='article-residual-roles-v10')
         check = lambda v: guard.norm_problems('norms/article-blog/config.json', json.dumps(v).encode())
         self.assertEqual(check(value), [])
+        self.assertEqual(check(value | dict(clean_version='clean-v63-caption-entities-candidate',
+                                           residual_role_policy='article-residual-roles-v11')), [])
         for cleaner in ['clean-v60-reviewed-body-repairs-candidate', 'clean-v61-body-completion-candidate']:
             self.assertEqual(check(value | dict(clean_version=cleaner,
                                                residual_role_policy='article-residual-roles-v9')), [])
-        for invalid in [dict(clean_version='clean-v63-fotorama-captions-candidate'),
-                        dict(residual_role_policy='article-residual-roles-v11'),
+        for invalid in [dict(clean_version='clean-v64-caption-entities-candidate'),
+                        dict(clean_version='clean-v63-fotorama-captions-candidate'),
+                        dict(residual_role_policy='article-residual-roles-v12'),
                         dict(exclude_ids=['one-document']), dict(exclude_urls=['https://example.test/one'])]:
             self.assertTrue(check(value | invalid))
 
