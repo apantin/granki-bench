@@ -18,6 +18,19 @@ class NormGuardTest(unittest.TestCase):
                       valid | {'dependencies': {}}, valid | {'dependencies': {'py3langid': 'future'}}]:
             self.assertTrue(check(value))
 
+    def test_v58_complete_recipe_is_supported_without_arbitrary_future_versions(self):
+        import json
+        value = dict(clean_version='clean-v58-norm-extraction-candidate',
+                     completeness_policy='explicit-source-cut-v1',
+                     primary_text_policy='explicit-primary-text-v3',
+                     residual_role_policy='article-residual-roles-v8')
+        check = lambda v: guard.norm_problems('norms/article-blog/config.json', json.dumps(v).encode())
+        self.assertEqual(check(value), [])
+        self.assertEqual(check(value | {'clean_version': 'clean-v57-caption-tables-candidate'}), [])
+        self.assertTrue(check(value | {'clean_version': 'clean-v59-unknown'}))
+        self.assertTrue(check(value | {'residual_role_policy': 'article-residual-roles-v9-unknown'}))
+        self.assertTrue(check(value | {'exclude_urls': ['https://example.test/article']}))
+
     def test_completeness_policy_requires_supported_cleaner(self):
         import json
         def check(value):
