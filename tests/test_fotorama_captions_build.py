@@ -87,5 +87,5 @@ class FotoramaBuildTest(unittest.TestCase):
             folder = Path(temporary)
             with self.assertRaisesRegex(ValueError, 'Неизвестная политика'):
                 build_tests.build.build(dict(clean_version=candidate.VERSION,
-                                            residual_role_policy='article-residual-roles-v11'), [], folder)
+                                            residual_role_policy='article-residual-roles-v12'), [], folder)
             self.assertEqual(list(folder.iterdir()), [])
