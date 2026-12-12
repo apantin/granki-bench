@@ -49,7 +49,7 @@ class PrimaryTextV4BuildTest(unittest.TestCase):
             folder = Path(temporary)
             with self.assertRaisesRegex(ValueError, 'Неизвестная политика типа'):
                 fixture.build.build({'clean_version': candidate.VERSION,
-                                     'primary_text_policy': 'explicit-primary-text-v5'}, [], folder)
+                                     'primary_text_policy': 'explicit-primary-text-v99'}, [], folder)
             self.assertEqual(list(folder.iterdir()), [])
 
 

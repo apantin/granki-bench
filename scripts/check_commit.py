@@ -100,7 +100,7 @@ def norm_problems(path: str, data: bytes) -> list[str]:
                 return ['неизвестная политика полноты или несовместимая очистка']
         if 'publication_policy' in config and config['publication_policy']!='primary-advertorial-v1':
             return ['неизвестная политика роли публикации']
-        if 'primary_text_policy' in config and config['primary_text_policy'] not in ('explicit-primary-text-v1','explicit-primary-text-v2','explicit-primary-text-v3','explicit-primary-text-v4'):
+        if 'primary_text_policy' in config and config['primary_text_policy'] not in ('explicit-primary-text-v1','explicit-primary-text-v2','explicit-primary-text-v3','explicit-primary-text-v4','explicit-primary-text-v5'):
             return ['неизвестная политика типа первичного текста']
         if 'author_role_policy' in config and config['author_role_policy'] not in {'explicit-author-roles-v1','explicit-author-roles-v2'}:
             return ['неизвестная политика авторских ролей']
