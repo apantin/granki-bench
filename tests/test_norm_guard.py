@@ -22,10 +22,12 @@ class NormGuardTest(unittest.TestCase):
                                            residual_role_policy='article-residual-roles-v11')), [])
         self.assertEqual(check(value | dict(clean_version='clean-v66-caption-presence-candidate',
                                            residual_role_policy='article-residual-roles-v11')), [])
+        self.assertEqual(check(value | dict(primary_text_policy='explicit-primary-text-v6')), [])
         for cleaner in ['clean-v60-reviewed-body-repairs-candidate', 'clean-v61-body-completion-candidate']:
             self.assertEqual(check(value | dict(clean_version=cleaner,
                                                residual_role_policy='article-residual-roles-v9')), [])
         for invalid in [dict(clean_version='clean-v64-caption-entities-candidate'),
+                        dict(primary_text_policy='explicit-primary-text-v7'),
                         dict(clean_version='clean-v67-caption-presence-candidate'),
                         dict(clean_version='clean-v63-fotorama-captions-candidate'),
                         dict(residual_role_policy='article-residual-roles-v12'),

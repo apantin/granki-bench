@@ -153,6 +153,7 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
         if publication_policy!=POLICY:
             raise ValueError('Неизвестная политика роли публикации')
     primary_text_policy=config.get('primary_text_policy')
+    primary_text_hold_statuses=frozenset()
     if 'primary_text_policy' in config:
         from bench.primary_text_type import POLICY as TEXT_POLICY,review as primary_text_review
         from bench.primary_text_type_v2 import POLICY as TEXT_POLICY_V2, review as primary_text_review_v2, REJECT_STATUSES
@@ -160,7 +161,12 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
         from bench.primary_text_type_v3 import POLICY as TEXT_POLICY_V3, review as primary_text_review_v3, REJECT_STATUSES as V3_REJECT_STATUSES
         from bench.primary_text_type_v4 import POLICY as TEXT_POLICY_V4, review as primary_text_review_v4, REJECT_STATUSES as V4_REJECT_STATUSES
         from bench.primary_text_type_v5 import POLICY as TEXT_POLICY_V5, review as primary_text_review_v5, REJECT_STATUSES as V5_REJECT_STATUSES
-        if primary_text_policy==TEXT_POLICY_V5:
+        from bench.primary_text_type_v6 import POLICY as TEXT_POLICY_V6, review as primary_text_review_v6, REJECT_STATUSES as V6_REJECT_STATUSES, HOLD_STATUSES as V6_HOLD_STATUSES
+        if primary_text_policy==TEXT_POLICY_V6:
+            primary_text_review=primary_text_review_v6
+            primary_text_reject_statuses=V6_REJECT_STATUSES
+            primary_text_hold_statuses=V6_HOLD_STATUSES
+        elif primary_text_policy==TEXT_POLICY_V5:
             primary_text_review=primary_text_review_v5
             primary_text_reject_statuses=V5_REJECT_STATUSES
         elif primary_text_policy==TEXT_POLICY_V4:
@@ -279,6 +285,9 @@ def build(config:dict,domains:list[dict],work:Path,*,max_seconds:int=14400,max_b
                     if primary_text_policy is not None:
                         text_type=primary_text_review(payload,record['url'])
                         counts['primary_text_type:'+text_type['status']]+=1
+                        if text_type['status'] in primary_text_hold_statuses:
+                            counts['primary_text_type_review_required']+=1
+                            continue
                         if text_type['status'] in primary_text_reject_statuses:
                             continue
                     livejournal=None
