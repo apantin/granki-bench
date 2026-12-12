@@ -14,8 +14,10 @@ POLICY = 'explicit-primary-text-v5'
 REJECT_STATUSES = PREVIOUS_REJECT_STATUSES | {'explicit-primary-book-excerpt'}
 BOOK_SOURCE = re.compile(
     r'^(?:из|(?:отрывок|фрагмент)\s+из)\s+(?:новой\s+)?книги\s+'
-    r'[^"«»“”„\n]+?\s+(?:"[^"\n]+"|«[^«»\n]+»|“[^“”\n]+”|„[^„“\n]+“)$',
+    r'(?P<source_name>[^"«»“”„\n]+?)\s+(?:"[^"\n]+"|«[^«»\n]+»|“[^“”\n]+”|„[^„“\n]+“)$',
     re.I)
+NAME_PART = r"[A-ZА-ЯЁ][a-zа-яё]*(?:[-'][A-ZА-ЯЁ]?[a-zа-яё]+)?\.?"
+SOURCE_NAME = re.compile(rf'{NAME_PART}(?:\s+(?:(?:де|ван|фон|да|ибн)\s+)?{NAME_PART})*')
 
 
 def visible_text(node):
@@ -47,9 +49,10 @@ def review(content, url):
     if publication is None or publication['lead'] is None:
         return result
     lead = publication['lead']
+    source = BOOK_SOURCE.fullmatch(visible_text(lead))
     if (not all(own(publication[k]) for k in ['main', 'title', 'lead'])
             or any(n.tag in FOREIGN_SCOPES for n in lead.iterdescendants())
-            or not BOOK_SOURCE.fullmatch(visible_text(lead))):
+            or source is None or not SOURCE_NAME.fullmatch(source['source_name'])):
         return result
     root = tree.getroottree()
     return result | dict(status='explicit-primary-book-excerpt',

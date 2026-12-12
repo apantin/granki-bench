@@ -41,6 +41,14 @@ class PrimaryTextV5Test(unittest.TestCase):
                 source = zavtra(BODY, lead)
                 self.assertEqual(review(source, URL), previous(source, URL) | dict(policy=POLICY))
 
+    def test_book_discussion_before_the_quoted_phrase_is_not_a_named_source(self):
+        for lead in ['Из новой книги мы узнали про «Устройство системы»',
+                     'Из книги Вы узнаете про «Устройство системы»',
+                     'Из книги автора мы узнали про «Устройство системы»']:
+            with self.subTest(lead=lead):
+                source = zavtra(BODY, lead)
+                self.assertEqual(review(source, URL), previous(source, URL) | dict(policy=POLICY))
+
     def test_book_credit_inside_article_or_unbound_subtitle_does_not_type_whole_article(self):
         for source in [zavtra('<blockquote>' + CREDIT + '</blockquote>' + BODY),
                        zavtra('<p>' + CREDIT + '</p>' + BODY),
