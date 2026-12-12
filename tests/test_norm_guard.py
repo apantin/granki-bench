@@ -8,6 +8,27 @@ spec.loader.exec_module(guard)
 
 
 class NormGuardTest(unittest.TestCase):
+    def test_v62_v63_recipes_support_declared_policies_and_reject_unknown_versions_and_masks(self):
+        import json
+        value = dict(clean_version='clean-v62-fotorama-captions-candidate',
+                     completeness_policy='explicit-source-cut-v1',
+                     primary_text_policy='explicit-primary-text-v3',
+                     residual_role_policy='article-residual-roles-v10')
+        check = lambda v: guard.norm_problems('norms/article-blog/config.json', json.dumps(v).encode())
+        self.assertEqual(check(value), [])
+        self.assertEqual(check(value | dict(clean_version='clean-v63-caption-entities-candidate',
+                                           residual_role_policy='article-residual-roles-v11')), [])
+        self.assertEqual(check(value | dict(clean_version='clean-v64-terminal-feedback-candidate',
+                                           residual_role_policy='article-residual-roles-v11')), [])
+        for cleaner in ['clean-v60-reviewed-body-repairs-candidate', 'clean-v61-body-completion-candidate']:
+            self.assertEqual(check(value | dict(clean_version=cleaner,
+                                               residual_role_policy='article-residual-roles-v9')), [])
+        for invalid in [dict(clean_version='clean-v64-caption-entities-candidate'),
+                        dict(clean_version='clean-v63-fotorama-captions-candidate'),
+                        dict(residual_role_policy='article-residual-roles-v12'),
+                        dict(exclude_ids=['one-document']), dict(exclude_urls=['https://example.test/one'])]:
+            self.assertTrue(check(value | invalid))
+
     def test_language_policy_requires_named_policy_and_pinned_model(self):
         import json
         def check(value):
@@ -27,6 +48,7 @@ class NormGuardTest(unittest.TestCase):
         check = lambda v: guard.norm_problems('norms/article-blog/config.json', json.dumps(v).encode())
         self.assertEqual(check(value), [])
         self.assertEqual(check(value | {'clean_version': 'clean-v57-caption-tables-candidate'}), [])
+        self.assertEqual(check(value | {'clean_version': 'clean-v59-native-body-repairs-candidate'}), [])
         self.assertTrue(check(value | {'clean_version': 'clean-v59-unknown'}))
         self.assertTrue(check(value | {'residual_role_policy': 'article-residual-roles-v9-unknown'}))
         self.assertTrue(check(value | {'exclude_urls': ['https://example.test/article']}))
@@ -79,6 +101,7 @@ class NormGuardTest(unittest.TestCase):
         self.assertEqual(check('explicit-primary-text-v1'), [])
         self.assertEqual(check('explicit-primary-text-v2'), [])
         self.assertEqual(check('explicit-primary-text-v3'), [])
+        self.assertEqual(check('explicit-primary-text-v4'), [])
         for value in [None, True, 'future', [], {}, {'exclude': ['one-document']}]:
             self.assertTrue(check(value))
 
