@@ -88,9 +88,13 @@ def caption_parts(node, main):
     return figure, value
 
 
-def recover(content, url, before, metadata):
+def recover(content, url, before, metadata, *, normalize_label=None):
     if metadata.get('clean_version') != parent.VERSION:
         raise ValueError('Самостоятельные нативные подписи требуют результата v64')
+    # Новые версии могут согласовать описание с прежним отделением кредитов.
+    # Без явного параметра историческая v65 сохраняет точное поведение.
+    if normalize_label is None:
+        normalize_label = lambda value: value
     counts = dict(clean_version=VERSION, restored_separate_native_captions=0,
                   unresolved_separate_native_captions=0)
     if ((urlsplit(url).hostname or '').removeprefix('www.') != 'vc.ru'
@@ -106,7 +110,7 @@ def recover(content, url, before, metadata):
             continue
         titles = node.xpath('./span[contains(concat(" ",normalize-space(@class)," "),'
                             '" content-image-caption__title ")]')
-        if not titles or all(canonical(render(n)) in original for n in titles):
+        if not titles or all(canonical(normalize_label(render(n))) in original for n in titles):
             continue
         # Издатель иногда кладёт явный источник фотографии в поле title.
         # Это уже известная служебная роль, а не утрата описания.
@@ -116,7 +120,10 @@ def recover(content, url, before, metadata):
         if parts is None:
             ambiguous = True
         else:
-            selected.append(parts)
+            figure, value = parts
+            value = normalize_label(value)
+            if value:
+                selected.append((figure, value))
     if ambiguous:
         return before, metadata | counts | dict(unresolved_separate_native_captions=1)
     if not selected:
